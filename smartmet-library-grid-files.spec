@@ -91,6 +91,9 @@ rm -rf $RPM_BUILD_ROOT
 %files
 %defattr(0775,root,root,0775)
 %{_libdir}/libsmartmet-%{DIRNAME}.so
+%defattr(0644,root,root,0755)
+%dir %{_datadir}/smartmet/config-schema
+%{_datadir}/smartmet/config-schema/libraries.grid-files.json
 
 %package -n %{SPECNAME}-devel
 Summary: FMI Grid File library development files
@@ -163,6 +166,10 @@ libraries, the grid engine and the plugins using it
 - Include cleanup: headers include what they use and prefer forward declarations,
   unnecessary includes removed. No functional changes, but code using these headers may
   need to add includes it used to get indirectly
+
+* Wed Nov 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.11-2.fmi
+- Added a schema of the configuration settings, installed as
+  config-schema/libraries.grid-files.json
 
 * Wed Nov 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.11-1.fmi
 - Fixed typos in messages, comments and identifiers

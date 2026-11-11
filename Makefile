@@ -151,6 +151,8 @@ install:
 	$(INSTALL_DATA) src/querydata/*.h $(includedir)/$(INCDIR)/querydata
 	@mkdir -p $(libdir)
 	$(INSTALL_PROG) $(LIBFILE) $(libdir)/$(LIBFILE)
+	@mkdir -p $(datadir)/smartmet/config-schema
+	$(INSTALL_DATA) cnf/config-schema.json $(datadir)/smartmet/config-schema/libraries.grid-files.json
 	$(MAKE) -C testdata $@
 
 test:
