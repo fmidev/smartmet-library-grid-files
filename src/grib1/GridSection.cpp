@@ -32,6 +32,8 @@
 #include "GridDefinition.h"
 #include "Properties.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
 
@@ -117,21 +119,19 @@ void GridSection::getAttributeList(const std::string& prefix,T::AttributeList& a
   FUNCTION_TRACE
   try
   {
-    char name[300];
-
-    sprintf(name,"%sgrid.numberOfVerticalCoordinateValues",prefix.c_str());
+    std::string name = fmt::format("{}grid.numberOfVerticalCoordinateValues",prefix.c_str());
     attributeList.addAttribute(name,toString(mNumberOfVerticalCoordinateValues));
 
-    sprintf(name,"%sgrid.pvlLocation",prefix.c_str());
+    name = fmt::format("{}grid.pvlLocation",prefix.c_str());
     attributeList.addAttribute(name,toString(mPvlLocation));
 
-    sprintf(name,"%sgrid.dataRepresentationType",prefix.c_str());
+    name = fmt::format("{}grid.dataRepresentationType",prefix.c_str());
     attributeList.addAttribute(name,toString(mDataRepresentationType));
 
-    sprintf(name,"%sgrid.numberOfValues",prefix.c_str());
+    name = fmt::format("{}grid.numberOfValues",prefix.c_str());
     attributeList.addAttribute(name,toString(getGridOriginalValueCount()));
 
-    sprintf(name,"%sgrid.def.",prefix.c_str());
+    name = fmt::format("{}grid.def.",prefix.c_str());
     if (mGridDefinition)
       mGridDefinition->getAttributeList(name,attributeList);
   }

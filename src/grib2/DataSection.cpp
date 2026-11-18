@@ -10,6 +10,8 @@
 #include "../common/DataWriter.h"
 #include "../common/MemoryReader.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -102,9 +104,7 @@ void DataSection::getAttributeList(const std::string& prefix,T::AttributeList& a
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sdata.size",prefix.c_str());
+    std::string name = fmt::format("{}data.size",prefix.c_str());
     attributeList.addAttribute(name,toString(getDataSize()));
   }
   catch (...)

@@ -19,6 +19,8 @@
 #include "../definition/RotatedLatLon.h"
 #include "../definition/RotationSettings.h"
 #include "../definition/ScanningModeSettings.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -606,7 +608,7 @@ std::string RotatedLatLonImpl::getGridGeometryString() const
 {
   try
   {
-    char buf[1000];
+    std::string buf;
 
     double x = getLongitude(C_DOUBLE(mGridArea.getLongitudeOfFirstGridPoint()) / 1000);
     double y = C_DOUBLE(mGridArea.getLatitudeOfFirstGridPoint()) / 1000;
@@ -618,30 +620,29 @@ std::string RotatedLatLonImpl::getGridGeometryString() const
 
     unsigned char scanningMode = mScanningMode.getScanningMode();
 
-    char sm[100];
-    char *p = sm;
+    std::string sm;
     if ((scanningMode & 0x80) != 0)
     {
       dx = -dx;
-      p += sprintf(p,"-x");
+      sm += "-x";
     }
     else
     {
-      p += sprintf(p,"+x");
+      sm += "+x";
     }
 
     if ((scanningMode & 0x40) == 0)
     {
       dy = -dy;
-      sprintf(p,"-y");
+      sm += "-y";
     }
     else
     {
-      sprintf(p,"+y");
+      sm += "+y";
     }
 
-    sprintf(buf,"%d;id;name;%d;%d;%.6f;%.6f;%.6f;%.6f;%s;%.6f;%.6f;%.6f;description",
-        T::GridProjectionValue::RotatedLatLon,mNi,mNj,x,y,fabs(dx),fabs(dy),sm,sx,sy,angle);
+    buf = fmt::format("{:d};id;name;{:d};{:d};{:.6f};{:.6f};{:.6f};{:.6f};{};{:.6f};{:.6f};{:.6f};description",
+        static_cast<int>(T::GridProjectionValue::RotatedLatLon),mNi,mNj,x,y,fabs(dx),fabs(dy),sm,sx,sy,angle);
 
     return std::string(buf);
   }
@@ -1079,8 +1080,7 @@ void RotatedLatLonImpl::initSpatialReference()
       double npole_lon = 0;
       double lon_0 = mSouthPoleLon;
 
-      char proj[200];
-      sprintf(proj,"+proj=ob_tran +o_proj=longlat +lon_0=%f +o_lon_p=%f +o_lat_p=%f +to_meter=.0174532925199433 +R=%f +wktext +over +towgs84=0,0,0 +no_defs",
+      std::string proj = fmt::format("+proj=ob_tran +o_proj=longlat +lon_0={:f} +o_lon_p={:f} +o_lat_p={:f} +to_meter=.0174532925199433 +R={:f} +wktext +over +towgs84=0,0,0 +no_defs",
           lon_0,npole_lon,npole_lat,dfSemiMajor);
 
       mProj4 = proj;
@@ -1155,7 +1155,7 @@ void RotatedLatLonImpl::print(std::ostream& stream,uint level,uint optionFlags) 
       int nx = C_INT(mNi);
       int ny = C_INT(mNj);
 
-      char str[200];
+      std::string str;
       uint c = 0;
       for (int y=0; y < ny; y++)
       {
@@ -1164,7 +1164,7 @@ void RotatedLatLonImpl::print(std::ostream& stream,uint level,uint optionFlags) 
           if ((y < 3  ||  y >= ny-3)  &&  (x < 3  ||  x >= nx-3))
           {
             T::Coordinate coord = coordinateList->at(c);
-            sprintf(str,"* [%03d,%03d] %f,%f",x,y,coord.x(),coord.y());
+            str = fmt::format("* [{:03d},{:03d}] {:f},{:f}",x,y,coord.x(),coord.y());
             stream << space(level+2) << str << "\n";
           }
           c++;

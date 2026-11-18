@@ -11,6 +11,8 @@
 #include "Properties.h"
 #include "../grid/MessageSection.h"
 #include "../grid/Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -118,45 +120,43 @@ void IdentificationSection::getAttributeList(const std::string& prefix,T::Attrib
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sidentification.centre.id",prefix.c_str());
+    std::string name = fmt::format("{}identification.centre.id",prefix.c_str());
     attributeList.addAttribute(name,toString(mCentre));
 
-    sprintf(name,"%sidentification.subCentre",prefix.c_str());
+    name = fmt::format("{}identification.subCentre",prefix.c_str());
     attributeList.addAttribute(name,toString(mSubCentre));
 
-    sprintf(name,"%sidentification.tablesVersion",prefix.c_str());
+    name = fmt::format("{}identification.tablesVersion",prefix.c_str());
     attributeList.addAttribute(name,toString(mTablesVersion));
 
-    sprintf(name,"%sidentification.localTablesVersion",prefix.c_str());
+    name = fmt::format("{}identification.localTablesVersion",prefix.c_str());
     attributeList.addAttribute(name,toString(mLocalTablesVersion));
 
-    sprintf(name,"%sidentification.significanceOfReferenceTime",prefix.c_str());
+    name = fmt::format("{}identification.significanceOfReferenceTime",prefix.c_str());
     attributeList.addAttribute(name,toString(mSignificanceOfReferenceTime));
 
-    sprintf(name,"%sidentification.referenceTime.year",prefix.c_str());
+    name = fmt::format("{}identification.referenceTime.year",prefix.c_str());
     attributeList.addAttribute(name,toString(mYear));
 
-    sprintf(name,"%sidentification.referenceTime.month",prefix.c_str());
+    name = fmt::format("{}identification.referenceTime.month",prefix.c_str());
     attributeList.addAttribute(name,toString(mMonth));
 
-    sprintf(name,"%sidentification.referenceTime.day",prefix.c_str());
+    name = fmt::format("{}identification.referenceTime.day",prefix.c_str());
     attributeList.addAttribute(name,toString(mDay));
 
-    sprintf(name,"%sidentification.referenceTime.hour",prefix.c_str());
+    name = fmt::format("{}identification.referenceTime.hour",prefix.c_str());
     attributeList.addAttribute(name,toString(mHour));
 
-    sprintf(name,"%sidentification.referenceTime.minute",prefix.c_str());
+    name = fmt::format("{}identification.referenceTime.minute",prefix.c_str());
     attributeList.addAttribute(name,toString(mMinute));
 
-    sprintf(name,"%sidentification.referenceTime.second",prefix.c_str());
+    name = fmt::format("{}identification.referenceTime.second",prefix.c_str());
     attributeList.addAttribute(name,toString(mSecond));
 
-    sprintf(name,"%sidentification.processedData.productionStatus",prefix.c_str());
+    name = fmt::format("{}identification.processedData.productionStatus",prefix.c_str());
     attributeList.addAttribute(name,toString(mProductionStatusOfProcessedData));
 
-    sprintf(name,"%sidentification.processedData.type",prefix.c_str());
+    name = fmt::format("{}identification.processedData.type",prefix.c_str());
     attributeList.addAttribute(name,toString(mTypeOfProcessedData));
   }
   catch (...)
@@ -786,8 +786,7 @@ T::TimeString IdentificationSection::getReferenceTime() const
 {
   try
   {
-    char st[100];
-    sprintf(st,"%04u%02u%02uT%02u%02u%02u",*mYear,*mMonth,*mDay,*mHour,*mMinute,*mSecond);
+    std::string st = fmt::format("{:04d}{:02d}{:02d}T{:02d}{:02d}{:02d}",*mYear,*mMonth,*mDay,*mHour,*mMinute,*mSecond);
     return std::string(st);
   }
   catch (...)

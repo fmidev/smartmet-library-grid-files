@@ -32,6 +32,8 @@
 #include "GridValueList.h"
 #include "Typedefs.h"
 #include "ValueCache.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -836,7 +838,7 @@ void setDataLLBoxAttribute(const Message& message,T::AttributeList& attributeLis
   double x2 = 0.0;
   double y2 = 0.0;
 
-  char tmp[1400];  // four %.15f values of any magnitude
+  std::string tmp;
 
   // Use the first and last grid points in storage order and normalize the
   // longitudes to [-180,180]. This matches what
@@ -854,7 +856,7 @@ void setDataLLBoxAttribute(const Message& message,T::AttributeList& attributeLis
     x1 = getLongitude(x1);
     x2 = getLongitude(x2);
 
-    sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",x1,y1,x2,y2);
+    tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",x1,y1,x2,y2);
     attributeList.setAttribute("grid.llbox",tmp);
     if (message.getGridProjection() == T::GridProjectionValue::LatLon)
       attributeList.setAttribute("grid.bbox",tmp);
@@ -874,7 +876,7 @@ void setDataOriginalBBoxAttribute(const Message& message,T::AttributeList& attri
   double x2 = 0.0;
   double y2 = 0.0;
 
-  char tmp[1400];  // four %.15f values of any magnitude
+  std::string tmp;
 
   if (message.getGridOriginalCoordinatesByGridPoint(0,0,x1,y1)  &&  message.getGridOriginalCoordinatesByGridPoint(d.nx()-1,d.ny()-1,x2,y2))
   {
@@ -894,7 +896,7 @@ void setDataOriginalBBoxAttribute(const Message& message,T::AttributeList& attri
       y2 = tmp;
     }
 
-    sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",x1,y1,x2,y2);
+    tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",x1,y1,x2,y2);
     if (message.getGridProjection() != T::GridProjectionValue::LatLon)
       attributeList.setAttribute("grid.bbox",tmp);
   }
@@ -948,8 +950,7 @@ bool setCenterLLBox(T::AttributeList& attributeList,const char *centerStr)
 
     latLon_bboxByCenter(centerX,centerY,mWidth,mHeight,lon1,lat1,lon2,lat2);
 
-    char tmp[1400];  // four %.15f values of any magnitude
-    sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",lon1,lat1,lon2,lat2);
+    std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",lon1,lat1,lon2,lat2);
     attributeList.setAttribute("grid.llbox",tmp);
   }
 
@@ -3484,8 +3485,7 @@ void swapBoxLatitudes(T::AttributeList& attributeList)
       if (b.size() == 4)
       {
         std::swap(b[1],b[3]);
-        char tmp[1400];  // four %.15f values of any magnitude
-        sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",b[0],b[1],b[2],b[3]);
+        std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",b[0],b[1],b[2],b[3]);
         attributeList.setAttribute(boxAttr,tmp);
       }
     }
@@ -3556,8 +3556,7 @@ void setGlobalLatLonBoxAttributes(T::AttributeList& attributeList)
           while (b[li] > 180) b[li] -= 360;
           while (b[li] <= -180) b[li] += 360;
         }
-        char tmp[1400];  // four %.15f values of any magnitude
-        sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",b[0],b[1],b[2],b[3]);
+        std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",b[0],b[1],b[2],b[3]);
         attributeList.setAttribute(boxAttr,tmp);
       }
     }
@@ -3775,8 +3774,7 @@ void Message::getGridValueVectorByCrop(T::AttributeList& attributeList,uint modi
         getGridPointByLatLonCoordinates(lat1,lon1,x1,y1);
         getGridPointByLatLonCoordinates(lat2,lon2,x2,y2);
 
-        char tmp[1400];  // four %.15f values of any magnitude
-        sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",lon1,lat1,lon2,lat2);
+        std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",lon1,lat1,lon2,lat2);
         attributeList.setAttribute("grid.crop.llbox",tmp);
       }
     }
@@ -3870,11 +3868,10 @@ void Message::getGridValueVectorByCrop(T::AttributeList& attributeList,uint modi
       getGridOriginalCoordinatesByGridPoint(C_UINT(first->mX) % ww,C_UINT(first->mY),xx1,yy1);
       getGridOriginalCoordinatesByGridPoint(C_UINT(last->mX) % ww,C_UINT(last->mY),xx2,yy2);
 
-      char tmp[1400];  // four %.15f values of any magnitude
-      sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",lon1,lat1,lon2,lat2);
+      std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",lon1,lat1,lon2,lat2);
       attributeList.setAttribute("grid.crop.llbox",tmp);
 
-      sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",xx1,yy1,xx2,yy2);
+      tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",xx1,yy1,xx2,yy2);
       attributeList.setAttribute("grid.crop.bbox",tmp);
     }
 

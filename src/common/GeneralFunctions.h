@@ -229,9 +229,9 @@ int signature_aws_s3_v4(const char *username,
                  const char *dateRegion,
                  const char *dateRegionService,
                  const char *stringToSign,
-                 char *hexSignature);
+                 std::string& hexSignature);
 
-void hash_sha256(uchar *input,int inputLen,char *hexHash);
+void hash_sha256(uchar *input,int inputLen,std::string& hexHash);
 
 std::string replaceVariables(const std::string& str,std::map<std::string,std::string>& variables);
 

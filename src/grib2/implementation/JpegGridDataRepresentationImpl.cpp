@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <fmt/format.h>
 
 namespace SmartMet
 {
@@ -106,8 +107,7 @@ void JpegGridDataRepresentationImpl::decodeValues(Message* message,
 
     if (numOfValues == 0 || data == nullptr || dataSize == 0) return;
     /*
-        char filename[100];
-        sprintf(filename,"/tmp/smartmet-library-grid_jpg2000_decoding_%llu.jpg",getTime());
+        std::string filename = fmt::format("/tmp/smartmet-library-grid_jpg2000_decoding_{:d}.jpg",getTime());
         FILE *file = fopen(filename,"we");
         fwrite(data,dataSize,1,file);
         fclose(file);

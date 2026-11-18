@@ -33,6 +33,7 @@
 #include <utility>
 #include "Coordinate.h"
 #include "../grid/Typedefs.h"
+#include <fmt/format.h>
 
 #define NUM(a) ((a)-'0')
 
@@ -54,8 +55,7 @@ std::string uint64_toHex(UInt64 value)
 {
   try
   {
-    char st[25];
-    sprintf(st, "0x%lX", value);
+    std::string st = fmt::format("0x{:X}", value);
     return std::string(st);
   }
   catch (...)
@@ -654,10 +654,8 @@ int getInt(const char *str, uint startIdx, uint len)
 {
   try
   {
-    char buf[100];
-    strncpy(buf, str + startIdx, len);
-    buf[len] = '\0';
-    return toInt32(buf);
+    std::string buf(str + startIdx, strnlen(str + startIdx, len));
+    return toInt32(buf.c_str());
   }
   catch (...)
   {
@@ -919,9 +917,7 @@ std::string localTimeFromTimeT(time_t t, const char *tzone)
     struct tm tt{};
     localtime_tz(t, &tt, tzone);
 
-    char buf[200];
-    sprintf(buf,
-            "%04d%02d%02dT%02d%02d%02d",
+    std::string buf = fmt::format("{:04d}{:02d}{:02d}T{:02d}{:02d}{:02d}",
             tt.tm_year + 1900,
             tt.tm_mon + 1,
             tt.tm_mday,
@@ -1561,8 +1557,7 @@ std::string toString(float value)
 {
   try
   {
-    char tmp[100];
-    sprintf(tmp, "%.3f", value);
+    std::string tmp = fmt::format("{:.3f}", value);
     return std::string(tmp);
   }
   catch (...)
@@ -1579,9 +1574,7 @@ std::string toString(double value)
 {
   try
   {
-    // The largest double has 309 digits before the decimal point
-    char tmp[400];
-    snprintf(tmp, sizeof(tmp), "%.3f", value);
+    std::string tmp = fmt::format("{:.3f}", value);
     return std::string(tmp);
   }
   catch (...)
@@ -2081,31 +2074,27 @@ void splitString(const char *str, char separator, std::vector<std::string> &part
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
         partList.emplace_back(buf);
-        c = 0;
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
       partList.emplace_back(buf);
     }
   }
@@ -2139,32 +2128,28 @@ void splitString(const char *str, char separator, std::set<std::string> &partLis
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.insert(std::string(buf));
-        c = 0;
+        partList.insert(buf);
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.insert(std::string(buf));
+      partList.insert(buf);
     }
   }
   catch (...)
@@ -2197,32 +2182,28 @@ void splitString(const char *str, char separator, std::vector<uint> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.emplace_back(toUInt32(buf));
-        c = 0;
+        partList.emplace_back(toUInt32(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.emplace_back(toUInt32(buf));
+      partList.emplace_back(toUInt32(buf.c_str()));
     }
   }
   catch (...)
@@ -2255,32 +2236,28 @@ void splitString(const char *str, char separator, std::vector<int> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.emplace_back(toInt32(buf));
-        c = 0;
+        partList.emplace_back(toInt32(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.emplace_back(toInt32(buf));
+      partList.emplace_back(toInt32(buf.c_str()));
     }
   }
   catch (...)
@@ -2313,32 +2290,28 @@ void splitString(const char *str, char separator, std::vector<double> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.emplace_back(toDouble(buf));
-        c = 0;
+        partList.emplace_back(toDouble(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.emplace_back(toDouble(buf));
+      partList.emplace_back(toDouble(buf.c_str()));
     }
   }
   catch (...)
@@ -2371,32 +2344,28 @@ void splitString(const char *str, char separator, std::vector<float> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.emplace_back(toDouble(buf));
-        c = 0;
+        partList.emplace_back(toDouble(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.emplace_back(toDouble(buf));
+      partList.emplace_back(toDouble(buf.c_str()));
     }
   }
   catch (...)
@@ -2429,32 +2398,28 @@ void splitString(const char *str, char separator, std::set<float> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.insert(toDouble(buf));
-        c = 0;
+        partList.insert(toDouble(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.insert(toDouble(buf));
+      partList.insert(toDouble(buf.c_str()));
     }
   }
   catch (...)
@@ -2487,32 +2452,28 @@ void splitString(const char *str, char separator, std::set<int> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.insert(toInt32(buf));
-        c = 0;
+        partList.insert(toInt32(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.insert(toInt32(buf));
+      partList.insert(toInt32(buf.c_str()));
     }
   }
   catch (...)
@@ -2545,32 +2506,28 @@ void splitString(const char *str, char separator, std::set<double> &partList)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && *p != '\n' && c < 9999)
+    while (*p != '\0' && *p != '\n')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == separator && !ind)
       {
-        buf[c] = '\0';
-        partList.insert(toDouble(buf));
-        c = 0;
+        partList.insert(toDouble(buf.c_str()));
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
-      partList.insert(toDouble(buf));
+      partList.insert(toDouble(buf.c_str()));
     }
   }
   catch (...)
@@ -2644,31 +2601,27 @@ void lineSplit(const char *str,std::vector<std::string> &lines)
 {
   try
   {
-    char buf[10000];
-    uint c = 0;
+    std::string buf;
     char *p = const_cast<char *>(str);
 
     bool ind = false;
-    while (*p != '\0' && c < 9999)
+    while (*p != '\0')
     {
       if (*p == '"') ind = !ind;
 
       if (*p == '\n' && !ind)
       {
-        buf[c] = '\0';
         lines.emplace_back(buf);
-        c = 0;
+        buf.clear();
       }
       else
       {
-        buf[c] = *p;
-        c++;
+        buf += *p;
       }
       p++;
     }
-    if (c > 0)
+    if (!buf.empty())
     {
-      buf[c] = '\0';
       lines.emplace_back(buf);
     }
   }
@@ -4314,13 +4267,12 @@ int signature_aws_s3_v4(const char * /*username*/,
                  const char *dateRegion,
                  const char *dateRegionService,
                  const char *stringToSign,
-                 char *hexSignature)
+                 std::string& hexSignature)
 {
   const char *signing = "aws4_request";
   int passwordLen = strlen(password);
-  uint8_t secretKey[passwordLen+5];
-  memcpy(secretKey,"AWS4",4);
-  memcpy(secretKey+4,password,passwordLen);
+  std::string secret = std::string("AWS4") + password;
+  const auto *secretKey = reinterpret_cast<const unsigned char*>(secret.data());
 
   uint8_t dateKey[32];
   uint8_t dateRegionKey[32];
@@ -4353,9 +4305,9 @@ int signature_aws_s3_v4(const char * /*username*/,
 
   //for (uint t=0; t<32; t++) printf("%02x",signature[t]); printf("\n");
 
-  char *p = hexSignature;
+  hexSignature.clear();
   for (unsigned char t : signature)
-    p += sprintf(p,"%02x",t);
+    hexSignature += fmt::format("{:02x}",t);
 
   return 0;
 }
@@ -4364,7 +4316,7 @@ int signature_aws_s3_v4(const char * /*username*/,
 
 /*! \brief Computes a SHA-256 hash of the input and writes it as a hexadecimal string. */
 
-void hash_sha256(uchar *input,int inputLen,char *hexHash)
+void hash_sha256(uchar *input,int inputLen,std::string& hexHash)
 {
   unsigned char hash[SHA256_DIGEST_LENGTH];
   SHA256_CTX sha256;
@@ -4372,9 +4324,9 @@ void hash_sha256(uchar *input,int inputLen,char *hexHash)
   SHA256_Update(&sha256, input, inputLen);
   SHA256_Final(hash, &sha256);
 
-  char *p = hexHash;
+  hexHash.clear();
   for (unsigned char t : hash)
-    p += sprintf(p,"%02x",t);
+    hexHash += fmt::format("{:02x}",t);
 }
 
 

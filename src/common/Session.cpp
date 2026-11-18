@@ -13,6 +13,8 @@
 #include "GeneralFunctions.h"
 #include "ShowFunction.h"
 #include "Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
@@ -314,8 +316,7 @@ bool Session::findAttribute(const char *prefix,const char *name)
 {
   try
   {
-    char newName[200];
-    sprintf(newName,"%s%s",prefix,name);
+    std::string newName = fmt::format("{}{}",prefix,name);
     auto attr = attributes.find(newName);
     return attr != attributes.end();
   }

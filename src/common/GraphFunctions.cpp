@@ -35,6 +35,7 @@
 #include "Point.h"
 #include "Typedefs.h"
 #include "../grid/Typedefs.h"
+#include <string>
 
 class OGRCoordinateTransformation;
 namespace SmartMet
@@ -1514,8 +1515,7 @@ void getIsobands(std::vector<float> &gridData, std::vector<T::Coordinate> *coord
           ipaint.paintWkb(ss, ss, dx+10/ss, dy+10/ss,data,size);
         }
 /*
-        char filename[100];
-        sprintf(filename,"/tmp/TEST_%04u.jpg",c);
+        std::string filename = fmt::format("/tmp/TEST_{:04d}.jpg",c);
         ipaint.saveJpgImage(filename);
         c++;
         */

@@ -229,7 +229,8 @@ void XmlElement::parseXml(const char *data,int size,XmlElement& xmlRoot)
         int len = c - tagStart + 1;
         strncpy(buf,data + tagStart,len);
         buf[len] = '\0';
-        char tag[len];
+        std::vector<char> tagVec(len + 1);
+        char *tag = tagVec.data();
         ParameterList parameterList;
         int type = getTagNameAndType(buf,tag,parameterList);
 

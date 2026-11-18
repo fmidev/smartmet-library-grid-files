@@ -45,6 +45,8 @@
 #include "GridDefinition.h"
 #include "Properties.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -137,24 +139,22 @@ void GridSection::getAttributeList(const std::string& prefix,T::AttributeList& a
   FUNCTION_TRACE
   try
   {
-    char name[300];
-
-    sprintf(name,"%sgrid.sourceOfGridDefinition",prefix.c_str());
+    std::string name = fmt::format("{}grid.sourceOfGridDefinition",prefix.c_str());
     attributeList.addAttribute(name,toString(getSourceOfGridDefinition()));
 
-    sprintf(name,"%sgrid.numberOfGridPoints",prefix.c_str());
+    name = fmt::format("{}grid.numberOfGridPoints",prefix.c_str());
     attributeList.addAttribute(name,toString(getNumberOfGridPoints()));
 
-    sprintf(name,"%sgrid.numberOfOctetsForNumberOfPoints",prefix.c_str());
+    name = fmt::format("{}grid.numberOfOctetsForNumberOfPoints",prefix.c_str());
     attributeList.addAttribute(name,toString(getNumberOfOctetsForNumberOfPoints()));
 
-    sprintf(name,"%sgrid.interpretationOfNumberOfPoints",prefix.c_str());
+    name = fmt::format("{}grid.interpretationOfNumberOfPoints",prefix.c_str());
     attributeList.addAttribute(name,toString(getInterpretationOfNumberOfPoints()));
 
-    sprintf(name,"%sgrid.gridDefinitionTemplateNumber",prefix.c_str());
+    name = fmt::format("{}grid.gridDefinitionTemplateNumber",prefix.c_str());
     attributeList.addAttribute(name,toString(getGridDefinitionTemplateNumber()));
 
-    sprintf(name,"%sgrid.def.",prefix.c_str());
+    name = fmt::format("{}grid.def.",prefix.c_str());
     if (mGridDefinition)
       mGridDefinition->getAttributeList(name,attributeList);
   }

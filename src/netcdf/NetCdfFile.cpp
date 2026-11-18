@@ -21,6 +21,8 @@
 #include "../grid/Typedefs.h"
 #include "../identification/NetCdfParameterDef.h"
 #include "Message.h"
+#include <fmt/format.h>
+#include <string>
 
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
@@ -1686,18 +1688,17 @@ void resolveProjection(GridGeometry g,const VariableDimensions& vd,int& projecti
 
 std::string scanningMode(double dx,double dy)
 {
-  char sm[100];
-  char *p = sm;
+  std::string sm;
 
   if (dx < 0)
-    p += sprintf(p,"-x");
+    sm += "-x";
   else
-    p += sprintf(p,"+x");
+    sm += "+x";
 
   if (dy < 0)
-    sprintf(p,"-y");
+    sm += "-y";
   else
-    sprintf(p,"+y");
+    sm += "+y";
 
   return sm;
 }

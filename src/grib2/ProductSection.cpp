@@ -66,6 +66,8 @@
 #include "Properties.h"
 #include "definition/EpsSettings.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -140,12 +142,10 @@ void ProductSection::getAttributeList(const std::string& prefix,T::AttributeList
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sproduct.productDefinitionTemplateNumber",prefix.c_str());
+    std::string name = fmt::format("{}product.productDefinitionTemplateNumber",prefix.c_str());
     attributeList.addAttribute(name,toString(getProductDefinitionTemplateNumber()));
 
-    sprintf(name,"%sproduct.def.",prefix.c_str());
+    name = fmt::format("{}product.def.",prefix.c_str());
     if (mProductDefinition)
       mProductDefinition->getAttributeList(name,attributeList);
   }

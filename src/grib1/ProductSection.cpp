@@ -12,6 +12,8 @@
 #include "../common/MemoryReader.h"
 #include "Properties.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -153,72 +155,70 @@ void ProductSection::getAttributeList(const std::string& prefix,T::AttributeList
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sproduct.tableVersion",prefix.c_str());
+    std::string name = fmt::format("{}product.tableVersion",prefix.c_str());
     attributeList.addAttribute(name,toString(mTableVersion));
 
-    sprintf(name,"%sproduct.centre.id",prefix.c_str());
+    name = fmt::format("{}product.centre.id",prefix.c_str());
     attributeList.addAttribute(name,toString(mCentre));
 
-    sprintf(name,"%sproduct.generatingProcessIdentifier",prefix.c_str());
+    name = fmt::format("{}product.generatingProcessIdentifier",prefix.c_str());
     attributeList.addAttribute(name,toString(mGeneratingProcessIdentifier));
 
-    sprintf(name,"%sproduct.gridDefinitionNumber",prefix.c_str());
+    name = fmt::format("{}product.gridDefinitionNumber",prefix.c_str());
     attributeList.addAttribute(name,toString(mGridDefinitionNumber));
 
-    sprintf(name,"%sproduct.sectionFlags",prefix.c_str());
+    name = fmt::format("{}product.sectionFlags",prefix.c_str());
     attributeList.addAttribute(name,toString(mSectionFlags));
 
-    sprintf(name,"%sproduct.indicatorOfParameter",prefix.c_str());
+    name = fmt::format("{}product.indicatorOfParameter",prefix.c_str());
     attributeList.addAttribute(name,toString(mIndicatorOfParameter));
 
-    sprintf(name,"%sproduct.indicatorOfTypeOfLevel",prefix.c_str());
+    name = fmt::format("{}product.indicatorOfTypeOfLevel",prefix.c_str());
     attributeList.addAttribute(name,toString(mIndicatorOfTypeOfLevel));
 
-    sprintf(name,"%sproduct.level",prefix.c_str());
+    name = fmt::format("{}product.level",prefix.c_str());
     attributeList.addAttribute(name,toString(mLevel));
 
-    sprintf(name,"%sproduct.yearOfCentury",prefix.c_str());
+    name = fmt::format("{}product.yearOfCentury",prefix.c_str());
     attributeList.addAttribute(name,toString(mYearOfCentury));
 
-    sprintf(name,"%sproduct.month",prefix.c_str());
+    name = fmt::format("{}product.month",prefix.c_str());
     attributeList.addAttribute(name,toString(mMonth));
 
-    sprintf(name,"%sproduct.day",prefix.c_str());
+    name = fmt::format("{}product.day",prefix.c_str());
     attributeList.addAttribute(name,toString(mDay));
 
-    sprintf(name,"%sproduct.hour",prefix.c_str());
+    name = fmt::format("{}product.hour",prefix.c_str());
     attributeList.addAttribute(name,toString(mHour));
 
-    sprintf(name,"%sproduct.minute",prefix.c_str());
+    name = fmt::format("{}product.minute",prefix.c_str());
     attributeList.addAttribute(name,toString(mMinute));
 
-    sprintf(name,"%sproduct.unitOfTimeRange",prefix.c_str());
+    name = fmt::format("{}product.unitOfTimeRange",prefix.c_str());
     attributeList.addAttribute(name,toString(mUnitOfTimeRange));
 
-    sprintf(name,"%sproduct.P1",prefix.c_str());
+    name = fmt::format("{}product.P1",prefix.c_str());
     attributeList.addAttribute(name,toString(mP1));
 
-    sprintf(name,"%sproduct.P2",prefix.c_str());
+    name = fmt::format("{}product.P2",prefix.c_str());
     attributeList.addAttribute(name,toString(mP2));
 
-    sprintf(name,"%sproduct.timeRangeIndicator",prefix.c_str());
+    name = fmt::format("{}product.timeRangeIndicator",prefix.c_str());
     attributeList.addAttribute(name,toString(mTimeRangeIndicator));
 
-    sprintf(name,"%sproduct.numberIncludedInAverage",prefix.c_str());
+    name = fmt::format("{}product.numberIncludedInAverage",prefix.c_str());
     attributeList.addAttribute(name,toString(mNumberIncludedInAverage));
 
-    sprintf(name,"%sproduct.numberMissingFromAveragesOrAccumulations",prefix.c_str());
+    name = fmt::format("{}product.numberMissingFromAveragesOrAccumulations",prefix.c_str());
     attributeList.addAttribute(name,toString(mNumberMissingFromAveragesOrAccumulations));
 
-    sprintf(name,"%sproduct.centuryOfReferenceTimeOfData",prefix.c_str());
+    name = fmt::format("{}product.centuryOfReferenceTimeOfData",prefix.c_str());
     attributeList.addAttribute(name,toString(mCenturyOfReferenceTimeOfData));
 
-    sprintf(name,"%sproduct.subCentre",prefix.c_str());
+    name = fmt::format("{}product.subCentre",prefix.c_str());
     attributeList.addAttribute(name,toString(mSubCentre));
 
-    sprintf(name,"%sproduct.decimalScaleFactor",prefix.c_str());
+    name = fmt::format("{}product.decimalScaleFactor",prefix.c_str());
     attributeList.addAttribute(name,toString(mDecimalScaleFactor));
   }
   catch (...)
@@ -1352,13 +1352,13 @@ T::TimeString ProductSection::getReferenceTime() const
 {
   try
   {
-    char ts[100];
+    std::string ts;
     if (mYearOfCentury != 0xFF  &&  mMonth != 0xFF  &&  mDay != 0xFF)
     {
       if (mCenturyOfReferenceTimeOfData != 0xFF)
-        sprintf(ts,"%04u%02u%02uT%02u%02u00",C_UINT((mCenturyOfReferenceTimeOfData-1)*100+mYearOfCentury),mMonth,mDay,mHour,mMinute);
+        ts = fmt::format("{:04d}{:02d}{:02d}T{:02d}{:02d}00",C_UINT((mCenturyOfReferenceTimeOfData-1)*100+mYearOfCentury),mMonth,mDay,mHour,mMinute);
       else
-        sprintf(ts,"%04u%02u%02uT%02u%02u00",C_UINT(1900+mYearOfCentury),mMonth,mDay,mHour,mMinute);
+        ts = fmt::format("{:04d}{:02d}{:02d}T{:02d}{:02d}00",C_UINT(1900+mYearOfCentury),mMonth,mDay,mHour,mMinute);
       return std::string(ts);
     }
     return std::string("19000101T000000");

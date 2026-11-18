@@ -11,6 +11,8 @@
 #include "../common/DataWriter.h"
 #include "../common/MemoryReader.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -107,12 +109,10 @@ void BitmapSection::getAttributeList(const std::string& prefix,T::AttributeList&
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sbitmap.indicator",prefix.c_str());
+    std::string name = fmt::format("{}bitmap.indicator",prefix.c_str());
     attributeList.addAttribute(name,toString(getBitMapIndicator()));
 
-    sprintf(name,"%sbitmap.sizeInBytes",prefix.c_str());
+    name = fmt::format("{}bitmap.sizeInBytes",prefix.c_str());
     attributeList.addAttribute(name,toString(mBitmapDataSizeInBytes));
   }
   catch (...)

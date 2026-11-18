@@ -15,6 +15,7 @@
 #include "GridValueList.h"
 #include "Message.h"
 #include "Typedefs.h"
+#include <fmt/format.h>
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
 
@@ -54,7 +55,7 @@ void setDataLLBoxAttribute(const GRID::Message& message1,T::AttributeList& attri
     py2 = 0;
   }
 
-  char tmp[1400];  // four %.15f values of any magnitude
+  std::string tmp;
   if (message1.getGridLatLonCoordinatesByGridPoint(px1,py1,y1,x1)  &&  message1.getGridLatLonCoordinatesByGridPoint(px2,py2,y2,x2))
   {
     if (x2 < x1  &&  x2 < 0)
@@ -63,7 +64,7 @@ void setDataLLBoxAttribute(const GRID::Message& message1,T::AttributeList& attri
     if (x2 < x1  && x1 >= 180)
       x1 -= 360;
 
-    sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",x1,y1,x2,y2);
+    tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",x1,y1,x2,y2);
     attributeList.setAttribute("grid.llbox",tmp);
     if (message1.getGridProjection() == T::GridProjectionValue::LatLon)
       attributeList.setAttribute("grid.bbox",tmp);
@@ -83,7 +84,7 @@ void setDataOriginalBBoxAttribute(const GRID::Message& message1,T::AttributeList
   double x2 = 0.0;
   double y2 = 0.0;
 
-  char tmp[1400];  // four %.15f values of any magnitude
+  std::string tmp;
   if (message1.getGridOriginalCoordinatesByGridPoint(0,0,x1,y1)  &&  message1.getGridOriginalCoordinatesByGridPoint(d.nx()-1,d.ny()-1,x2,y2))
   {
     if (message1.getGridProjection() == T::GridProjectionValue::LatLon)
@@ -102,7 +103,7 @@ void setDataOriginalBBoxAttribute(const GRID::Message& message1,T::AttributeList
       y2 = tmp;
     }
 
-    sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",x1,y1,x2,y2);
+    tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",x1,y1,x2,y2);
     if (message1.getGridProjection() != T::GridProjectionValue::LatLon)
       attributeList.setAttribute("grid.bbox",tmp);
   }
@@ -156,8 +157,7 @@ bool setCenterLLBox(T::AttributeList& attributeList,const char *centerStr)
 
     latLon_bboxByCenter(centerX,centerY,mWidth,mHeight,lon1,lat1,lon2,lat2);
 
-    char tmp[1400];  // four %.15f values of any magnitude
-    sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",lon1,lat1,lon2,lat2);
+    std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",lon1,lat1,lon2,lat2);
     attributeList.setAttribute("grid.llbox",tmp);
   }
 

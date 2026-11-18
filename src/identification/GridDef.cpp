@@ -61,6 +61,8 @@
 #include "NetCdfParameterDef.h"
 #include "NewbaseParameterDef.h"
 #include "ProcessingTypeDef.h"
+#include <fmt/format.h>
+#include <string>
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
 
@@ -2771,8 +2773,7 @@ void createGridCoordinates(OGRCoordinateTransformation& transformation,const std
 void setLatLonBoxAttributes(T::AttributeList& attributeList,T::Coordinate_svec& latLonCoordinates,const char *flipped,bool targetIsLatlon)
 {
   int last = latLonCoordinates->size() - 1;
-  char tmp[1400];  // four %.15f values of any magnitude
-  sprintf(tmp,"%.15f,%.15f,%.15f,%.15f",(*latLonCoordinates)[0].x(),(*latLonCoordinates)[0].y(),(*latLonCoordinates)[last].x(),(*latLonCoordinates)[last].y());
+  std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",(*latLonCoordinates)[0].x(),(*latLonCoordinates)[0].y(),(*latLonCoordinates)[last].x(),(*latLonCoordinates)[last].y());
 
 
   if (!flipped)

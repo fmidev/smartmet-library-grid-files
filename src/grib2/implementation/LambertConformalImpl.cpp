@@ -17,6 +17,8 @@
 #include "../definition/LambertConformal.h"
 #include "../definition/ResolutionSettings.h"
 #include "../definition/ScanningModeSettings.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -411,7 +413,7 @@ std::string LambertConformalImpl::getGridGeometryString() const
 {
   try
   {
-    char buf[1000];
+    std::string buf;
 
     double y = C_DOUBLE(*mLatitudeOfFirstGridPoint) / 1000000;
     double x = getLongitude(C_DOUBLE(*mLongitudeOfFirstGridPoint) / 1000000);
@@ -430,31 +432,30 @@ std::string LambertConformalImpl::getGridGeometryString() const
 
     unsigned char scanningMode = mScanningMode.getScanningMode();
 
-    char sm[100];
-    char *p = sm;
+    std::string sm;
     if ((scanningMode & 0x80) != 0)
     {
       dx = -dx;
-      p += sprintf(p,"-x");
+      sm += "-x";
     }
     else
     {
-      p += sprintf(p,"+x");
+      sm += "+x";
     }
 
     if ((scanningMode & 0x40) == 0)
     {
       dy = -dy;
-      sprintf(p,"-y");
+      sm += "-y";
     }
     else
     {
-      sprintf(p,"+y");
+      sm += "+y";
     }
 
 
-    sprintf(buf,"%d;id;name;%u;%u;%.6f;%.6f;%.6f;%.6f;%s;%.6f;%.6f;%.6f;%.6f;%.6f;%.6f;description",
-      T::GridProjectionValue::LambertConformal,*mNx,*mNy,x,y,fabs(dx),fabs(dy),sm,loV,latin1,latin2,sx,sy,laD);
+    buf = fmt::format("{:d};id;name;{:d};{:d};{:.6f};{:.6f};{:.6f};{:.6f};{};{:.6f};{:.6f};{:.6f};{:.6f};{:.6f};{:.6f};description",
+      static_cast<int>(T::GridProjectionValue::LambertConformal),*mNx,*mNy,x,y,fabs(dx),fabs(dy),sm,loV,latin1,latin2,sx,sy,laD);
 
     return std::string(buf);
   }
@@ -820,7 +821,7 @@ void LambertConformalImpl::print(std::ostream& stream,uint level,uint optionFlag
       int nx = C_INT(*mNx);
       int ny = C_INT(*mNy);
 
-      char str[200];
+      std::string str;
       uint c = 0;
       for (int y=0; y < ny; y++)
       {
@@ -835,7 +836,7 @@ void LambertConformalImpl::print(std::ostream& stream,uint level,uint optionFlag
 
             if (getGridLatLonCoordinatesByOriginalCoordinates(coord.x(),coord.y(),lat,lon))
             {
-              sprintf(str,"* [%03d,%03d] %f,%f => %f,%f",x,y,coord.x(),coord.y(),lon,lat);
+              str = fmt::format("* [{:03d},{:03d}] {:f},{:f} => {:f},{:f}",x,y,coord.x(),coord.y(),lon,lat);
               stream << space(level+2) << str << "\n";
             }
           }

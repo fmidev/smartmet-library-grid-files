@@ -13,6 +13,8 @@
 #include "../definition/LambertConformal.h"
 #include "../definition/ResolutionFlagsSettings.h"
 #include "../definition/ScanningModeSettings.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -226,7 +228,7 @@ std::string LambertConformalImpl::getGridGeometryString() const
 {
   try
   {
-    char buf[1000];
+    std::string buf;
 
     double y = C_DOUBLE(mLatitudeOfFirstGridPoint) / 1000;
     double x = getLongitude(C_DOUBLE(mLongitudeOfFirstGridPoint) / 1000);
@@ -241,31 +243,30 @@ std::string LambertConformalImpl::getGridGeometryString() const
 
     unsigned char scanningMode = mScanningMode.getScanningMode();
 
-    char sm[100];
-    char *p = sm;
+    std::string sm;
     if ((scanningMode & 0x80) != 0)
     {
       dx = -dx;
-      p += sprintf(p,"-x");
+      sm += "-x";
     }
     else
     {
-      p += sprintf(p,"+x");
+      sm += "+x";
     }
 
     if ((scanningMode & 0x40) == 0)
     {
       dy = -dy;
-      sprintf(p,"-y");
+      sm += "-y";
     }
     else
     {
-      sprintf(p,"+y");
+      sm += "+y";
     }
 
 
-    sprintf(buf,"%d;id;name;%d;%d;%.6f;%.6f;%.6f;%.6f;%s;%.6f;%.6f;%.6f;%.6f;%.6f;%.6f;description",
-      T::GridProjectionValue::LambertConformal,mNx,mNy,x,y,fabs(dx),fabs(dy),sm,loV,latin1,latin2,sx,sy,laD);
+    buf = fmt::format("{:d};id;name;{:d};{:d};{:.6f};{:.6f};{:.6f};{:.6f};{};{:.6f};{:.6f};{:.6f};{:.6f};{:.6f};{:.6f};description",
+      static_cast<int>(T::GridProjectionValue::LambertConformal),mNx,mNy,x,y,fabs(dx),fabs(dy),sm,loV,latin1,latin2,sx,sy,laD);
 
     return std::string(buf);
   }

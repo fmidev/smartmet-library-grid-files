@@ -17,6 +17,7 @@
 #include "../definition/ResolutionFlagsSettings.h"
 #include "../definition/ScanningModeSettings.h"
 #include "../../grid/Typedefs.h"
+#include <fmt/format.h>
 
 namespace SmartMet
 {
@@ -405,7 +406,7 @@ void GaussianImpl::print(std::ostream& stream,uint level,uint optionFlags) const
 
       uint c = 0;
 
-      char str[200];
+      std::string str;
       for (uint y=0; y < ny; y++)
       {
         for (uint x=0; x < nx; x++)
@@ -414,7 +415,7 @@ void GaussianImpl::print(std::ostream& stream,uint level,uint optionFlags) const
           {
             T::Coordinate coord = coordinateList->at(c);
 
-            sprintf(str,"* [%03u,%03u] %f,%f",x,y,coord.x(),coord.y());
+            str = fmt::format("* [{:03d},{:03d}] {:f},{:f}",x,y,coord.x(),coord.y());
             stream << space(level+2) << str << "\n";
           }
           c++;

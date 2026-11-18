@@ -38,6 +38,8 @@
 #include "../identification/FmiParameterDef.h"
 #include "../identification/Grib1ParameterDef.h"
 #include "../identification/GribParameterDef.h"
+#include <fmt/format.h>
+#include <string>
 
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
@@ -226,7 +228,7 @@ void printCornerValues(std::ostream& stream,uint level,const T::ParamValue_vec& 
 {
   stream << space(level+1) << "- data (from the grid corners):\n";
 
-  char st[1000];
+  std::string st;
   uint c = 0;
   std::size_t sz = values.size();
 
@@ -240,9 +242,9 @@ void printCornerValues(std::ostream& stream,uint level,const T::ParamValue_vec& 
         {
           auto val = values[c];
           if (val != ParamValueMissing)
-            sprintf(st,"[%u,%u] %f",y+1,x+1,val);
+            st = fmt::format("[{:d},{:d}] {:f}",y+1,x+1,val);
           else
-            sprintf(st,"[%u,%u] NA",y+1,x+1);
+            st = fmt::format("[{:d},{:d}] NA",y+1,x+1);
           stream << space(level+3) << st << "\n";
         }
       }
@@ -502,58 +504,56 @@ void Message::getAttributeList(const std::string& prefix,T::AttributeList& attri
   FUNCTION_TRACE
   try
   {
-    char name[300];
-
-    sprintf(name,"%smessage[%u].gribParameterId",prefix.c_str(),mMessageIndex);
+    std::string name = fmt::format("{}message[{:d}].gribParameterId",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGribParameterId()));
 
-    sprintf(name,"%smessage[%u].gribParameterName",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].gribParameterName",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,getGribParameterName());
 
-    sprintf(name,"%smessage[%u].fmiParameterId",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].fmiParameterId",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(mFmiParameterId));
 
-    sprintf(name,"%smessage[%u].fmiParameterLevelId",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].fmiParameterLevelId",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(mFmiParameterLevelId));
 
-    sprintf(name,"%smessage[%u].fmiParameterName",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].fmiParameterName",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,getFmiParameterName());
 
-    sprintf(name,"%smessage[%u].fmiParameterUnits",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].fmiParameterUnits",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,getFmiParameterUnits());
 
-    sprintf(name,"%smessage[%u].newbaseParameterId",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].newbaseParameterId",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(mNewbaseParameterId));
 
-    sprintf(name,"%smessage[%u].newbaseParameterName",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].newbaseParameterName",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,getNewbaseParameterName());
 
-    sprintf(name,"%smessage[%u].parameterLevel",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].parameterLevel",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGridParameterLevel()));
 
-    sprintf(name,"%smessage[%u].parameterLevelId",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].parameterLevelId",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGridParameterLevelId()));
 
-    sprintf(name,"%smessage[%u].foracastTime",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].foracastTime",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,getForecastTime());
 
-    sprintf(name,"%smessage[%u].gridGeometryId",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].gridGeometryId",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGridGeometryId()));
 
-    sprintf(name,"%smessage[%u].gridType",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].gridType",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGridProjection()));
 
-    sprintf(name,"%smessage[%u].gridRows",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].gridRows",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGridRowCount()));
 
-    sprintf(name,"%smessage[%u].gridColumns",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].gridColumns",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,toString(getGridColumnCount()));
 
-    sprintf(name,"%smessage[%u].WKT",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].WKT",prefix.c_str(),mMessageIndex);
     attributeList.addAttribute(name,getWKT());
 
 
-    sprintf(name,"%smessage[%u].",prefix.c_str(),mMessageIndex);
+    name = fmt::format("{}message[{:d}].",prefix.c_str(),mMessageIndex);
 
     if (mIndicatorSection)
       mIndicatorSection->getAttributeList(name,attributeList);

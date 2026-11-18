@@ -15,6 +15,8 @@
 #include "../definition/ScanningModeSettings.h"
 #include "../definition/TransverseMercator.h"
 #include "../../grid/Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -294,7 +296,7 @@ std::string TransverseMercatorImpl::getGridGeometryString() const
 {
   try
   {
-    char buf[1000];
+    std::string buf;
 
     double rx = getLongitude(C_DOUBLE(*mLongitudeOfReferencePoint) / 1000000);
     double ry = C_DOUBLE(*mLatitudeOfReferencePoint) / 1000000;
@@ -307,30 +309,29 @@ std::string TransverseMercatorImpl::getGridGeometryString() const
 
     unsigned char scanningMode = mScanningMode.getScanningMode();
 
-    char sm[100];
-    char *p = sm;
+    std::string sm;
     if ((scanningMode & 0x80) != 0)
     {
       dx = -dx;
-      p += sprintf(p,"-x");
+      sm += "-x";
     }
     else
     {
-      p += sprintf(p,"+x");
+      sm += "+x";
     }
 
     if ((scanningMode & 0x40) == 0)
     {
       dy = -dy;
-      sprintf(p,"-y");
+      sm += "-y";
     }
     else
     {
-      sprintf(p,"+y");
+      sm += "+y";
     }
 
-    sprintf(buf,"%d;id;name;%u;%u;%.6f;%.6f;%.6f;%.6f;%s;%.6f;%.6f;%.6f;%.6f;%.6f;%.6f;description",
-        T::GridProjectionValue::TransverseMercator,*mNi,*mNj,mLongitude,mLatitude,fabs(dx),fabs(dy),sm,rx,ry,
+    buf = fmt::format("{:d};id;name;{:d};{:d};{:.6f};{:.6f};{:.6f};{:.6f};{};{:.6f};{:.6f};{:.6f};{:.6f};{:.6f};{:.6f};description",
+        static_cast<int>(T::GridProjectionValue::TransverseMercator),*mNi,*mNj,mLongitude,mLatitude,fabs(dx),fabs(dy),sm,rx,ry,
         false_eastening,false_northing,mEarth_semiMajor,mEarth_semiMinor);
 
     return std::string(buf);
@@ -479,7 +480,7 @@ void TransverseMercatorImpl::print(std::ostream& stream,uint level,uint optionFl
       int nx = C_INT(*mNi);
       int ny = C_INT(*mNj);
 
-      char str[200];
+      std::string str;
       uint c = 0;
       for (int y=0; y < ny; y++)
       {
@@ -491,11 +492,11 @@ void TransverseMercatorImpl::print(std::ostream& stream,uint level,uint optionFl
 
             double lon = coord.x();
             double lat = coord.y();
-            sprintf(str,"* [%03d,%03d] %f,%f => %f,%f",x,y,coord.x(),coord.y(),lon,lat);
+            str = fmt::format("* [{:03d},{:03d}] {:f},{:f} => {:f},{:f}",x,y,coord.x(),coord.y(),lon,lat);
             stream << space(level+2) << str << "\n";
             if (convert(mSpatialReference,latlonSpatialReference,1,&lon,&lat))
             {
-              sprintf(str,"* [%03d,%03d] %f,%f => %f,%f",x,y,coord.x(),coord.y(),lon,lat);
+              str = fmt::format("* [{:03d},{:03d}] {:f},{:f} => {:f},{:f}",x,y,coord.x(),coord.y(),lon,lat);
               stream << space(level+2) << str << "\n";
             }
           }

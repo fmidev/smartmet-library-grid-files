@@ -8,6 +8,7 @@
 #include "GeneralFunctions.h"
 #include "ThreadLock.h"
 #include "Typedefs.h"
+#include <string>
 
 
 namespace SmartMet
@@ -653,14 +654,13 @@ void Log::truncate()
     }
 
     char st[10000];
-    std::string tmpFilenameStr = filename + ".tmp." + std::to_string(getpid());
-    const char *tmpFilename = tmpFilenameStr.c_str();
+    std::string tmpFilename = filename + ".tmp." + std::to_string(getpid());
 
     // ### Closing and renaming the log file
 
     (void)fclose(file);
     file = nullptr;
-    (void)rename(filename.c_str(),tmpFilename);
+    (void)rename(filename.c_str(),tmpFilename.c_str());
 
     // ### Opening a new log file
 
@@ -670,7 +670,7 @@ void Log::truncate()
 
     // ### Copying log information into the new log file
 
-    FILE *oldfile = fopen(tmpFilename,"re");
+    FILE *oldfile = fopen(tmpFilename.c_str(),"re");
     if (oldfile == nullptr)
     {
       // ### ERROR
@@ -689,7 +689,7 @@ void Log::truncate()
       }
     }
     (void)fclose(oldfile);
-    (void)remove(tmpFilename);
+    (void)remove(tmpFilename.c_str());
     (void)fflush(file);
   }
   catch (...)

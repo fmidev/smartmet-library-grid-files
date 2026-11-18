@@ -15,6 +15,8 @@
 #include "../definition/LambertAzimuthalEqualArea.h"
 #include "../definition/ScanningModeSettings.h"
 #include "../../grid/Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -229,7 +231,7 @@ std::string LambertAzimuthalEqualAreaImpl::getGridGeometryString() const
 {
   try
   {
-    char buf[1000];
+    std::string buf;
 
     double y = C_DOUBLE(*mLatitudeOfFirstGridPoint) / 1000000;
     double x = getLongitude(C_DOUBLE(*mLongitudeOfFirstGridPoint) / 1000000);
@@ -243,31 +245,30 @@ std::string LambertAzimuthalEqualAreaImpl::getGridGeometryString() const
 
     unsigned char scanningMode = mScanningMode.getScanningMode();
 
-    char sm[100];
-    char *p = sm;
+    std::string sm;
     if ((scanningMode & 0x80) != 0)
     {
       dx = -dx;
-      p += sprintf(p,"-x");
+      sm += "-x";
     }
     else
     {
-      p += sprintf(p,"+x");
+      sm += "+x";
     }
 
     if ((scanningMode & 0x40) == 0)
     {
       dy = -dy;
-      sprintf(p,"-y");
+      sm += "-y";
     }
     else
     {
-      sprintf(p,"+y");
+      sm += "+y";
     }
 
 
-    sprintf(buf,"%d;id;name;%u;%u;%.6f;%.6f;%.6f;%.6f;%s;%.6f;%.6f;description",
-      T::GridProjectionValue::LambertAzimuthalEqualArea,nx,ny,x,y,fabs(dx),fabs(dy),sm,sp,cl);
+    buf = fmt::format("{:d};id;name;{:d};{:d};{:.6f};{:.6f};{:.6f};{:.6f};{};{:.6f};{:.6f};description",
+      static_cast<int>(T::GridProjectionValue::LambertAzimuthalEqualArea),nx,ny,x,y,fabs(dx),fabs(dy),sm,sp,cl);
 
     return std::string(buf);
   }
@@ -619,7 +620,7 @@ void LambertAzimuthalEqualAreaImpl::print(std::ostream& stream,uint level,uint o
 
       if (coordinateList && coordinateList->size() == (std::size_t)nx*ny)
       {
-        char str[200];
+        std::string str;
         uint c = 0;
         for (int y=0; y < ny; y++)
         {
@@ -628,7 +629,7 @@ void LambertAzimuthalEqualAreaImpl::print(std::ostream& stream,uint level,uint o
             if ((y < 3  ||  y >= ny-3)  &&  (x < 3  ||  x >= nx-3))
             {
               T::Coordinate coord = coordinateList->at(c);
-              sprintf(str,"* [%03d,%03d] %f,%f",x,y,coord.x(),coord.y());
+              str = fmt::format("* [{:03d},{:03d}] {:f},{:f}",x,y,coord.x(),coord.y());
               stream << space(level+2) << str << "\n";
             }
             c++;

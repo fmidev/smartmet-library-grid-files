@@ -14,6 +14,8 @@
 #include "Client.h"
 #include "DataFetcher.h"
 #include "XmlElement.h"
+#include <fmt/format.h>
+#include <string>
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
 

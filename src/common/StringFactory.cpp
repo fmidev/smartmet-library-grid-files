@@ -112,7 +112,7 @@ uint StringFactory::create(const char *str)
 
     uint len = strlen(str);
     stringTable[arrayNum][arrayIdx] = new char[len+1];
-    strcpy(stringTable[arrayNum][arrayIdx],str);
+    memcpy(stringTable[arrayNum][arrayIdx],str,len+1);
 
     stringIndex.insert(std::pair<std::string,uint>(std::string(str),idx));
     return idx;

@@ -17,6 +17,8 @@
 #include "Properties.h"
 #include "../grid/MessageSection.h"
 #include "../grid/Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -312,50 +314,47 @@ void DataSection::getAttributeList(const std::string& prefix,T::AttributeList& a
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sdata.binaryScaleFactor",prefix.c_str());
+    std::string name = fmt::format("{}data.binaryScaleFactor",prefix.c_str());
     attributeList.addAttribute(name,toString(mBinaryScaleFactor));
 
-    sprintf(name,"%sdata.referenceValue",prefix.c_str());
+    name = fmt::format("{}data.referenceValue",prefix.c_str());
     attributeList.addAttribute(name,toString(mReferenceValue));
 
-    sprintf(name,"%sdata.bitsPerValue",prefix.c_str());
+    name = fmt::format("{}data.bitsPerValue",prefix.c_str());
     attributeList.addAttribute(name,toString(mBitsPerValue));
 
-    sprintf(name,"%sdata.size",prefix.c_str());
+    name = fmt::format("{}data.size",prefix.c_str());
     attributeList.addAttribute(name,toString(mDataSize));
 
-    sprintf(name,"%sdata.flags",prefix.c_str());
+    name = fmt::format("{}data.flags",prefix.c_str());
     attributeList.addAttribute(name,toString(mFlags));
 
-    char val[1000];
-    char *p = val;
+    std::string val;
 
     if (mFlags & SphercicalHarmonicCoefficients)
-      p += sprintf(p,"Spherical harmonic coefficients;");
+      val += "Spherical harmonic coefficients;";
     else
-      p += sprintf(p,"Grid-point data;");
+      val += "Grid-point data;";
 
     if (mFlags & ComplexPacking)
-      p += sprintf(p,"Complex or second-order packing;");
+      val += "Complex or second-order packing;";
     else
-      p += sprintf(p,"Simple packing;");
+      val += "Simple packing;";
 
     if (mFlags & IntegerValues)
-      p += sprintf(p,"Integer values (in the original data) are represented;");
+      val += "Integer values (in the original data) are represented;";
     else
-      p += sprintf(p,"Floating point values (in the original data) are represented;");
+      val += "Floating point values (in the original data) are represented;";
 
     if (mFlags & AdditionalFlags)
-      sprintf(p,"Additional flags used;");
+      val += "Additional flags used;";
     else
-      sprintf(p,"No additional flags;");
+      val += "No additional flags;";
 
-    sprintf(name,"%sdata.flagsString",prefix.c_str());
+    name = fmt::format("{}data.flagsString",prefix.c_str());
     attributeList.addAttribute(name,val);
 
-    sprintf(name,"%sdata.def.",prefix.c_str());
+    name = fmt::format("{}data.def.",prefix.c_str());
     if (mDataDefinition)
       mDataDefinition->getAttributeList(name,attributeList);
 

@@ -9,6 +9,8 @@
 #include "../common/AutoReadLock.h"
 #include "../common/AutoWriteLock.h"
 #include "Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 
 namespace SmartMet
@@ -128,8 +130,7 @@ void ValueCache::setCacheDir(const char *cacheDir)
   try
   {
     mCacheDir = cacheDir;
-    char fname[200];
-    sprintf(fname,"%s/GRID_%08u.dat",mCacheDir.c_str(),mKeyCounter);
+    std::string fname = fmt::format("{}/GRID_{:08d}.dat",mCacheDir.c_str(),mKeyCounter);
 
     DIR *dp = opendir(cacheDir);
     if (dp == nullptr)
@@ -146,9 +147,8 @@ void ValueCache::setCacheDir(const char *cacheDir)
         {
           if (strncmp(ep->d_name,"GRID_",5) == 0)
           {
-            char fullName[2000];
-            sprintf(fullName, "%s/%s", cacheDir, ep->d_name);
-            (void)remove(fullName);
+            std::string fullName = fmt::format("{}/{}", cacheDir, ep->d_name);
+            (void)remove(fullName.c_str());
           }
         }
       }
@@ -426,9 +426,8 @@ uint ValueCache::addValues(T::ParamValue_vec& values)
 
     if (mFileCacheEnabled)
     {
-      char fname[200];
-      sprintf(fname,"%s/GRID_%08u.dat",mCacheDir.c_str(),mKeyCounter);
-      mEntryList[idx] = new ValueCacheEntry(mKeyCounter,values,fname);
+      std::string fname = fmt::format("{}/GRID_{:08d}.dat",mCacheDir.c_str(),mKeyCounter);
+      mEntryList[idx] = new ValueCacheEntry(mKeyCounter,values,fname.c_str());
     }
     else
     {

@@ -1,10 +1,15 @@
 %define DIRNAME grid-files
 %define LIBNAME smartmet-%{DIRNAME}
 %define SPECNAME smartmet-library-%{DIRNAME}
+%define smartmet_fmt_min 12.0.0
+%define smartmet_fmt_max 13.0.0
+%define smartmet_fmt fmt-libs >= %{smartmet_fmt_min}, fmt-libs < %{smartmet_fmt_max}
+%define smartmet_fmt_devel fmt-devel >= %{smartmet_fmt_min}, fmt-devel < %{smartmet_fmt_max}
+
 Summary: grid file handling library
 Name: %{SPECNAME}
 Version: 26.12.4
-Release: 3%{?dist}.fmi
+Release: 4%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-grid-files
@@ -21,6 +26,7 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 %endif
 
 BuildRequires: rpm-build
+BuildRequires: %{smartmet_fmt_devel}
 BuildRequires: smartmet-utils-devel >= 26.11.9
 BuildRequires: smartmet-library-newbase-devel >= 26.12.3
 BuildRequires: smartmet-library-spine-devel >= 26.12.3
@@ -41,6 +47,7 @@ BuildRequires: openjpeg2-devel
 BuildRequires: openssl-devel
 Provides: %{SPECNAME}
 Requires: %{smartmet_boost}-iostreams
+Requires: %{smartmet_fmt}
 Requires: %{smartmet_boost}-regex
 Requires: %{smartmet_boost}-system
 Requires: %{smartmet_boost}-thread
@@ -56,6 +63,7 @@ Requires: smartmet-library-spine >= 26.12.3
 Requires: smartmet-library-trax >= 26.12.3
 Requires: smartmet-topography-data >= 1.0.0
 #TestRequires: %{smartmet_boost}-devel
+#TestRequires: %{smartmet_fmt_devel}
 #TestRequires: gcc-c++
 #TestRequires: make
 #TestRequires: gdal312-devel
@@ -129,6 +137,12 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Fri Dec 04 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-4.fmi
+- Strings are formatted with fmt::format into std::string instead of sprintf into character buffers of fixed size
+- The string splitting functions, getInt and parseUnits no longer limit the length of their input
+- API/ABI change: signature_aws_s3_v4 and hash_sha256 return the hexadecimal string in a std::string
+- fmt is now a build requirement
+
 * Fri Dec 4 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-3.fmi
 - Keep the temporary value cache of grid messages per message object
 

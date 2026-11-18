@@ -6,6 +6,8 @@
 #include "GeneralFunctions.h"
 #include "ShowFunction.h"
 #include "Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
 
@@ -130,48 +132,45 @@ struct curl_slist* Client::addAuthenticationHeaders(const char *server,const cha
       std::string dateRegionService = "s3";
       std::string signing = "aws4_request";
 
-      char canonicalRequest[10000];
-      char *r = canonicalRequest;
-      r += sprintf(r,"GET\n");
-      r += sprintf(r,"%s\n",filename);
-      r += sprintf(r,"\n");
-      r += sprintf(r,"host:%s\n",server);
-      r += sprintf(r,"x-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n");
-      r += sprintf(r,"x-amz-date:%sZ\n",timeStamp.c_str());
-      r += sprintf(r,"\n");
-      r += sprintf(r,"host;x-amz-content-sha256;x-amz-date\n");
-      sprintf(r,"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+      std::string canonicalRequest;
+      canonicalRequest += "GET\n";
+      canonicalRequest += fmt::format("{}\n",filename);
+      canonicalRequest += "\n";
+      canonicalRequest += fmt::format("host:{}\n",server);
+      canonicalRequest += "x-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n";
+      canonicalRequest += fmt::format("x-amz-date:{}Z\n",timeStamp.c_str());
+      canonicalRequest += "\n";
+      canonicalRequest += "host;x-amz-content-sha256;x-amz-date\n";
+      canonicalRequest += "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
 
-      char hexHash[100];
-      hash_sha256((unsigned char*)canonicalRequest,strlen(canonicalRequest),hexHash);
+      std::string hexHash;
+      hash_sha256((unsigned char*)canonicalRequest.data(),canonicalRequest.size(),hexHash);
 
       //printf("CANONICAL REQUEST:\n%s\n",canonicalRequest);
 
-      char stringToSign[10000];
-      char *p = stringToSign;
-      p += sprintf(p,"AWS4-HMAC-SHA256\n");
-      p += sprintf(p,"%sZ\n",timeStamp.c_str());
-      p += sprintf(p,"%s/%s/%s/%s\n",date.c_str(),dateRegion.c_str(),dateRegionService.c_str(),signing.c_str());
-      sprintf(p,"%s",hexHash);
+      std::string stringToSign;
+      stringToSign += "AWS4-HMAC-SHA256\n";
+      stringToSign += fmt::format("{}Z\n",timeStamp.c_str());
+      stringToSign += fmt::format("{}/{}/{}/{}\n",date.c_str(),dateRegion.c_str(),dateRegionService.c_str(),signing.c_str());
+      stringToSign += fmt::format("{}",hexHash);
 
       //printf("STRING TO SIGN:\n%s\n",stringToSign);
 
-      char hexSignature[100];
-      if (signature_aws_s3_v4(mUsername.c_str(),mPassword.c_str(),date.c_str(),dateRegion.c_str(),dateRegionService.c_str(),stringToSign,hexSignature) == 0)
+      std::string hexSignature;
+      if (signature_aws_s3_v4(mUsername.c_str(),mPassword.c_str(),date.c_str(),dateRegion.c_str(),dateRegionService.c_str(),stringToSign.c_str(),hexSignature) == 0)
       {
         //printf("SIGNATURE : %s\n",hexSignature);
 
         headerList = curl_slist_append(headerList,"x-amz-content-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
-        char tmp[1000];
-        sprintf(tmp,"x-amz-date:%sZ",timeStamp.c_str());
-        headerList = curl_slist_append(headerList, tmp);
+        std::string tmp = fmt::format("x-amz-date:{}Z",timeStamp.c_str());
+        headerList = curl_slist_append(headerList, tmp.c_str());
 
-        sprintf(tmp,"Authorization: AWS4-HMAC-SHA256 Credential=%s/%s/%s/%s/%s,SignedHeaders=host;x-amz-content-sha256;x-amz-date,Signature=%s",
+        tmp = fmt::format("Authorization: AWS4-HMAC-SHA256 Credential={}/{}/{}/{}/{},SignedHeaders=host;x-amz-content-sha256;x-amz-date,Signature={}",
             mUsername.c_str(),date.c_str(),dateRegion.c_str(),dateRegionService.c_str(),signing.c_str(),hexSignature);
 
-        headerList = curl_slist_append(headerList, tmp);
+        headerList = curl_slist_append(headerList, tmp.c_str());
       }
     }
 

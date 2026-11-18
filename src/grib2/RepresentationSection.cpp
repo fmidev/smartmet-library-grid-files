@@ -25,6 +25,8 @@
 #include "Properties.h"
 #include "RepresentationDefinition.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -97,19 +99,17 @@ void RepresentationSection::getAttributeList(const std::string& prefix,T::Attrib
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%srepresentation.numberOfValues",prefix.c_str());
+    std::string name = fmt::format("{}representation.numberOfValues",prefix.c_str());
     attributeList.addAttribute(name,toString(getNumberOfValues()));
 
 
-    sprintf(name,"%srepresentation.dataRepresentationTemplateNumber",prefix.c_str());
+    name = fmt::format("{}representation.dataRepresentationTemplateNumber",prefix.c_str());
     attributeList.addAttribute(name,toString(getDataRepresentationTemplateNumber()));
 
     //sprintf(name,"%srepresentation.dataRepresentationString",prefix.c_str());
     //attributeList.addAttribute(name,getDataRepresentationString());
 
-    sprintf(name,"%srepresentation.def.",prefix.c_str());
+    name = fmt::format("{}representation.def.",prefix.c_str());
     if (mRepresentationDefinition)
       mRepresentationDefinition->getAttributeList(name,attributeList);
   }

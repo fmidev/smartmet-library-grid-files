@@ -5,6 +5,8 @@
 #include <ostream>
 #include "GeneralFunctions.h"
 #include "Typedefs.h"
+#include <fmt/format.h>
+#include <string>
 
 
 
@@ -152,8 +154,7 @@ std::shared_ptr<AttributeNode> AttributeNode::addAttribute(const char *name,int 
 {
   try
   {
-    char val[20];
-    sprintf(val,"%d",value);
+    std::string val = fmt::format("{:d}",value);
     std::shared_ptr<AttributeNode> rec(new AttributeNode(name,val));
     mSubAttributes.push_back(rec);
     return rec;

@@ -4,6 +4,7 @@
 #include <string>
 #include "ShowFunction.h"
 #include "Client.h"
+#include <fmt/format.h>
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
 
@@ -153,9 +154,8 @@ int HttpsClient::getData(const char *server,const char *filename,std::size_t fil
 
     if ((int)filePosition != dataSize)
     {
-      char tmp[1000];
-      sprintf(tmp,"Range: bytes=%zu-%zu",filePosition,filePosition+dataSize-1);
-      headerList = curl_slist_append(headerList, tmp);
+      std::string tmp = fmt::format("Range: bytes={:d}-{:d}",filePosition,filePosition+dataSize-1);
+      headerList = curl_slist_append(headerList, tmp.c_str());
     }
 
     headerList = addAuthenticationHeaders(server,filename,headerList);

@@ -20,6 +20,8 @@
 #include "../identification/FmiParameterId_grib.h"
 #include "../identification/GribParameterDef.h"
 #include "../identification/NewbaseParameterDef.h"
+#include <fmt/format.h>
+#include <string>
 
 
 #define FUNCTION_TRACE FUNCTION_TRACE_OFF
@@ -227,19 +229,19 @@ void Message::getAttributeList(const std::string& prefix,T::AttributeList& attri
   FUNCTION_TRACE
   try
   {
-    char name[300];
+    std::string name;
     if (mNetCdfFile)
     {
-      sprintf(name, "%sNetCDF.", prefix.c_str());
+      name = fmt::format("{}NetCDF.", prefix.c_str());
       mNetCdfFile->getAttributeList("netcdf",name,attributeList);
 
-      sprintf(name, "%sVariable.", prefix.c_str());
+      name = fmt::format("{}Variable.", prefix.c_str());
       mNetCdfFile->getAttributeList(mVariableName.c_str(),name,attributeList);
     }
 
     if (mGeometryDef)
     {
-      sprintf(name, "%sProjection.", prefix.c_str());
+      name = fmt::format("{}Projection.", prefix.c_str());
       return mGeometryDef->getAttributeList(name,attributeList);
     }
   }
@@ -2157,7 +2159,7 @@ void Message::printCornerData(std::ostream& stream,uint level) const
 
     stream << space(level+1) << "- data (from the grid corners):\n";
 
-    char st[1000];
+    std::string st;
     uint ny = getGridRowCount();
     uint nx = getGridColumnCount();
     uint c = 0;
@@ -2180,9 +2182,9 @@ void Message::printCornerData(std::ostream& stream,uint level) const
             getGridLatLonCoordinatesByGridPoint(x,y,xxx,yyy);
             //auto val = values[c];
             if (val != ParamValueMissing)
-              sprintf(st,"[%u,%u] [%f,%f] [%f,%f] %f",y+1,x+1,xx,yy,xxx,yyy,val);
+              st = fmt::format("[{:d},{:d}] [{:f},{:f}] [{:f},{:f}] {:f}",y+1,x+1,xx,yy,xxx,yyy,val);
             else
-              sprintf(st,"[%u,%u] [%f,%f] NA",y+1,x+1,xx,yy);
+              st = fmt::format("[{:d},{:d}] [{:f},{:f}] NA",y+1,x+1,xx,yy);
             stream << space(level+3) << st << "\n";
           }
         }

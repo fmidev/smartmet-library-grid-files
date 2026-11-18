@@ -10,6 +10,8 @@
 #include "../common/MemoryReader.h"
 #include "Properties.h"
 #include "../grid/MessageSection.h"
+#include <fmt/format.h>
+#include <string>
 
 namespace SmartMet
 {
@@ -81,12 +83,10 @@ void IndicatorSection::getAttributeList(const std::string& prefix,T::AttributeLi
 {
   try
   {
-    char name[300];
-
-    sprintf(name,"%sindicator.editionNumber",prefix.c_str());
+    std::string name = fmt::format("{}indicator.editionNumber",prefix.c_str());
     attributeList.addAttribute(name,toString(getEditionNumber()));
 
-    sprintf(name,"%sindicator.totalLength",prefix.c_str());
+    name = fmt::format("{}indicator.totalLength",prefix.c_str());
     attributeList.addAttribute(name,toString(getTotalLength()));
   }
   catch (...)
