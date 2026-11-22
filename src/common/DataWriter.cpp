@@ -238,10 +238,10 @@ void DataWriter::write_uint64(std::uint64_t _value)
     uchar v[8];
     if (littleEndian)
     {
-      v[7] = C_UCHAR((_value & 0xFF000000) >> 56);
-      v[6] = C_UCHAR((_value & 0xFF000000) >> 48);
-      v[5] = C_UCHAR((_value & 0xFF000000) >> 40);
-      v[4] = C_UCHAR((_value & 0xFF000000) >> 32);
+      v[7] = C_UCHAR((_value & 0xFF00000000000000ULL) >> 56);
+      v[6] = C_UCHAR((_value & 0x00FF000000000000ULL) >> 48);
+      v[5] = C_UCHAR((_value & 0x0000FF0000000000ULL) >> 40);
+      v[4] = C_UCHAR((_value & 0x000000FF00000000ULL) >> 32);
       v[3] = C_UCHAR((_value & 0xFF000000) >> 24);
       v[2] = C_UCHAR((_value & 0xFF0000) >> 16);
       v[1] = C_UCHAR((_value & 0xFF00) >> 8);
@@ -249,10 +249,10 @@ void DataWriter::write_uint64(std::uint64_t _value)
     }
     else
     {
-      v[0] = C_UCHAR((_value & 0xFF000000) >> 56);
-      v[1] = C_UCHAR((_value & 0xFF000000) >> 48);
-      v[2] = C_UCHAR((_value & 0xFF000000) >> 40);
-      v[3] = C_UCHAR((_value & 0xFF000000) >> 32);
+      v[0] = C_UCHAR((_value & 0xFF00000000000000ULL) >> 56);
+      v[1] = C_UCHAR((_value & 0x00FF000000000000ULL) >> 48);
+      v[2] = C_UCHAR((_value & 0x0000FF0000000000ULL) >> 40);
+      v[3] = C_UCHAR((_value & 0x000000FF00000000ULL) >> 32);
       v[4] = C_UCHAR((_value & 0xFF000000) >> 24);
       v[5] = C_UCHAR((_value & 0xFF0000) >> 16);
       v[6] = C_UCHAR((_value & 0xFF00) >> 8);
