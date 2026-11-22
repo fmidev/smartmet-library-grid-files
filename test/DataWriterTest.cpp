@@ -32,3 +32,14 @@ BOOST_AUTO_TEST_CASE(write_uint64_little_endian)
   const uchar expected[8] = {8, 7, 6, 5, 4, 3, 2, 1};
   BOOST_CHECK_EQUAL_COLLECTIONS(buffer, buffer + 8, expected, expected + 8);
 }
+
+BOOST_AUTO_TEST_CASE(write_int8_keeps_negative_values)
+{
+  uchar buffer[16] = {0};
+  MemoryWriter writer(buffer, 16, false);
+  writer.write_int8(-5);
+  writer.write_int8(5);
+
+  BOOST_CHECK_EQUAL(static_cast<int>(buffer[0]), 0x85);
+  BOOST_CHECK_EQUAL(static_cast<int>(buffer[1]), 0x05);
+}

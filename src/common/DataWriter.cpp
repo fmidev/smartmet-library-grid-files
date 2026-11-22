@@ -281,7 +281,7 @@ void DataWriter::write_int8(std::int8_t _value)
     if (val < 0)
     {
       val = -val;
-      val = val & 0x80;
+      val = val | 0x80;  // sign-magnitude like the wider integers
     }
 
     write_data(&val,1);
