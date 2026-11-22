@@ -236,3 +236,17 @@ BOOST_AUTO_TEST_CASE(netcdf_nearest_between_columns)
         BOOST_TEST((std::fabs(w - 275.25) < 1e-4 || std::fabs(w - 275.5) < 1e-4), "nearest value is " << w);
       });
 }
+
+// The geometry string of the formats which get their geometry from a grid definition
+
+BOOST_AUTO_TEST_CASE(netcdf_geometry_string)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF);
+        GRID::Message *m = gf.getMessageByIndex(0);
+        BOOST_TEST(!m->getGridGeometryString().empty());
+      });
+}

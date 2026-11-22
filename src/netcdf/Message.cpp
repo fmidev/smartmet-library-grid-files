@@ -1037,7 +1037,7 @@ std::string Message::getGridGeometryString() const
   try
   {
     if (mGeometryDef)
-      return getGridGeometryString();
+      return mGeometryDef->getGridGeometryString();
 
     return "";
   }
