@@ -215,3 +215,24 @@ BOOST_AUTO_TEST_CASE(querydata_legacy_geometry_still_matches, *fixtures({QUERYDA
   const double err = compareWithNewbase(QUERYDATA_PS_LEGACY, 9990004);
   BOOST_TEST(err > 0.001);
 }
+
+// The nearest grid point when the location is exactly between two columns: either of the
+// two nearest columns is fine, but the row must be the nearer one
+
+BOOST_AUTO_TEST_CASE(netcdf_nearest_between_columns)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF);
+        GRID::Message *m = gf.getMessageByIndex(0);
+
+        // The values are 270 + 1.5*j + 0.25*i with latitude 60+j and longitude 20+i
+        const double v = m->getGridValueByLatLonCoordinate(62.25, 23.5, T::AreaInterpolationMethod::Nearest);
+        BOOST_TEST((std::fabs(v - 273.75) < 1e-4 || std::fabs(v - 274.0) < 1e-4), "nearest value is " << v);
+
+        const double w = m->getGridValueByLatLonCoordinate(62.75, 23.5, T::AreaInterpolationMethod::Nearest);
+        BOOST_TEST((std::fabs(w - 275.25) < 1e-4 || std::fabs(w - 275.5) < 1e-4), "nearest value is " << w);
+      });
+}

@@ -6376,13 +6376,16 @@ T::ParamValue Message::getGridValueByGridPoint_nearest(double grid_i,double grid
     double dist_q12 = (dist_x1)*(dist_x1) + (dist_y2)*(dist_y2);
     double dist_q22 = (dist_x2)*(dist_x2) + (dist_y2)*(dist_y2);
 
-    if (dist_q11 < dist_q21  &&  dist_q11 <= dist_q12 && dist_q11 <= dist_q22)
+    // The first of the nearest corners wins a tie. Strict comparisons between the corners
+    // would leave a tie between two columns to the farthest corner.
+
+    if (dist_q11 <= dist_q21  &&  dist_q11 <= dist_q12 && dist_q11 <= dist_q22)
       return getGridValueByGridPoint(x1,y1,modificationOperation,modificationParameters);
 
-    if (dist_q21 < dist_q11  &&  dist_q21 <= dist_q12 && dist_q21 <= dist_q22)
+    if (dist_q21 <= dist_q12 && dist_q21 <= dist_q22)
       return getGridValueByGridPoint(x2,y1,modificationOperation,modificationParameters);
 
-    if (dist_q12 < dist_q11  &&  dist_q12 <= dist_q21   &&  dist_q12 <= dist_q22)
+    if (dist_q12 <= dist_q22)
       return getGridValueByGridPoint(x1,y2,modificationOperation,modificationParameters);
 
     return getGridValueByGridPoint(x2,y2,modificationOperation,modificationParameters);
