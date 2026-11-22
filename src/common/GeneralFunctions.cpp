@@ -1575,8 +1575,9 @@ std::string toString(double value)
 {
   try
   {
-    char tmp[100];
-    sprintf(tmp, "%.3f", value);
+    // The largest double has 309 digits before the decimal point
+    char tmp[400];
+    snprintf(tmp, sizeof(tmp), "%.3f", value);
     return std::string(tmp);
   }
   catch (...)

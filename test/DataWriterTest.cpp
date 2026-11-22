@@ -33,6 +33,8 @@ BOOST_AUTO_TEST_CASE(write_uint64_little_endian)
   BOOST_CHECK_EQUAL_COLLECTIONS(buffer, buffer + 8, expected, expected + 8);
 }
 
+// Signed integers are written in sign-magnitude form like the wider ones
+
 BOOST_AUTO_TEST_CASE(write_int8_keeps_negative_values)
 {
   uchar buffer[16] = {0};
@@ -44,6 +46,8 @@ BOOST_AUTO_TEST_CASE(write_int8_keeps_negative_values)
   BOOST_CHECK_EQUAL(static_cast<int>(buffer[1]), 0x05);
 }
 
+// A partial match must not hide a match starting at the next byte
+
 BOOST_AUTO_TEST_CASE(search_string_after_partial_match)
 {
   char data[] = "xxGGRIBxx";
@@ -53,4 +57,13 @@ BOOST_AUTO_TEST_CASE(search_string_after_partial_match)
   char data2[] = "ababac";
   MemoryReader reader2(reinterpret_cast<unsigned char*>(data2), std::strlen(data2));
   BOOST_CHECK(reader2.search_string("abac") >= 0);
+}
+
+// Large values need more room than 100 characters with three decimals
+
+BOOST_AUTO_TEST_CASE(tostring_of_a_huge_double)
+{
+  const std::string str = toString(1e200);
+  BOOST_CHECK_EQUAL(str.size(), 204U);
+  BOOST_CHECK_EQUAL(str.substr(0, 3), "999");
 }
