@@ -332,7 +332,7 @@ void SimplePacking::decodeValues(Message *message,T::ParamValue_vec& decodedValu
     T::Data_ptr bitmap = message->getBitmapDataPtr();
     std::size_t bitmapSizeInBytes = message->getBitmapDataSizeInBytes();
     std::int16_t binaryScaleFactor = message->getBinaryScaleFactor();
-    std::uint16_t decimalScaleFactor = message->getDecimalScaleFactor();
+    std::int16_t decimalScaleFactor = message->getDecimalScaleFactor();
     std::float_t referenceValue = message->getReferenceValue();
     std::uint8_t bitsPerValue = message->getBitsPerValue();
 
@@ -452,7 +452,7 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
   try
   {
     std::int16_t binaryScaleFactor = message->getBinaryScaleFactor();
-    std::uint16_t decimalScaleFactor = message->getDecimalScaleFactor();
+    std::int16_t decimalScaleFactor = message->getDecimalScaleFactor();
     std::uint8_t bitsPerValue = message->getBitsPerValue();
 
     uint valueCount = 0;

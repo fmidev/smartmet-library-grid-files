@@ -44,7 +44,7 @@ class GridDataRepresentationImpl : public GridDataRepresentation
     mutable T::Data_ptr     mData = nullptr;
     mutable std::size_t     mDataSize = 0;
     mutable std::int16_t    mBinaryScaleFactor = 0;
-    mutable std::uint16_t   mDecimalScaleFactor = 0;
+    mutable std::int16_t    mDecimalScaleFactor = 0;  // signed: the factor may be negative
     mutable std::float_t    mReferenceValue = 0.0F;
     mutable std::uint8_t    mBitsPerValue = 0;
     mutable double          mEfac = 0.0;

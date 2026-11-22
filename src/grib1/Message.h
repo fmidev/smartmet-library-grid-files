@@ -160,7 +160,7 @@ class Message : public GRID::Message
     T::Data_ptr         getBitmapDataPtr() const;
     std::size_t         getBitmapDataSizeInBytes() const;
     std::int16_t        getBinaryScaleFactor() const;
-    std::uint16_t       getDecimalScaleFactor() const;
+    std::int16_t        getDecimalScaleFactor() const;
     std::float_t        getReferenceValue() const;
     std::uint8_t        getBitsPerValue() const;
     std::uint8_t        getFlags() const;

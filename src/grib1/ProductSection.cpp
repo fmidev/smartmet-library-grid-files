@@ -1327,7 +1327,7 @@ std::uint8_t ProductSection::getSubCentre() const
 
 /*! \brief The method returns the decimal scale factor. */
 
-std::uint16_t ProductSection::getDecimalScaleFactor() const
+std::int16_t ProductSection::getDecimalScaleFactor() const
 {
   try
   {

@@ -378,6 +378,13 @@ std::vector<Case> cases()
 
   // ---- GRIB1 ----
   ret.push_back({"grib1_regular_ll", "regular_ll_sfc_grib1", T2_GRIB1 + ll_jpos + ll, "grid_simple"});
+  // A negative decimal scale factor: the values are multiples of ten
+  ret.push_back({"grib1_regular_ll_negative_decimal_scale", "regular_ll_sfc_grib1",
+                 T2_GRIB1 + ll_jpos + ll + std::vector<Key>{{"decimalScaleFactor", -1L}},
+                 "grid_simple"});
+  ret.push_back({"grib2_regular_ll_negative_decimal_scale", "regular_ll_sfc_grib2",
+                 T2_GRIB2 + ll_jpos + ll + std::vector<Key>{{"decimalScaleFactor", -1L}},
+                 "grid_simple"});
   ret.push_back({"grib1_regular_ll_north_to_south", "regular_ll_sfc_grib1", T2_GRIB1 + llNS,
                  "grid_simple"});
   ret.push_back({"grib1_regular_ll_bitmap", "regular_ll_sfc_grib1", T2_GRIB1 + ll_jpos + ll,

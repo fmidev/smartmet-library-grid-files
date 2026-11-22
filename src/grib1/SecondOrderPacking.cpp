@@ -285,7 +285,7 @@ void SecondOrderPacking::decodeValues(Message *message,T::ParamValue_vec& decode
     T::Data_ptr bitmap = message->getBitmapDataPtr();
     std::size_t bitmapSizeInBytes = message->getBitmapDataSizeInBytes();
     std::int16_t binaryScaleFactor = message->getBinaryScaleFactor();
-    std::uint16_t decimalScaleFactor = message->getDecimalScaleFactor();
+    std::int16_t decimalScaleFactor = message->getDecimalScaleFactor();
     std::float_t referenceValue = message->getReferenceValue();
     std::uint8_t bitsPerValue = message->getBitsPerValue();
     std::uint8_t flags = message->getFlags();
@@ -372,7 +372,7 @@ void SecondOrderPacking::decodeValues_rowByRow(
     T::Data_ptr /*bitmap*/,
     std::size_t /*bitmapSizeInBytes*/,
     std::int16_t /*binaryScaleFactor*/,
-    std::uint16_t /*decimalScaleFactor*/,
+    std::int16_t /*decimalScaleFactor*/,
     std::float_t /*referenceValue*/,
     std::uint8_t /*bitsPerValue*/,
     std::uint8_t /*flags*/,
@@ -402,7 +402,7 @@ void SecondOrderPacking::decodeValues_constantWidth(
     T::Data_ptr /*bitmap*/,
     std::size_t /*bitmapSizeInBytes*/,
     std::int16_t /*binaryScaleFactor*/,
-    std::uint16_t /*decimalScaleFactor*/,
+    std::int16_t /*decimalScaleFactor*/,
     std::float_t /*referenceValue*/,
     std::uint8_t /*bitsPerValue*/,
     std::uint8_t /*flags*/,
@@ -432,7 +432,7 @@ void SecondOrderPacking::decodeValues_differentWidth(
     T::Data_ptr /*bitmap*/,
     std::size_t /*bitmapSizeInBytes*/,
     std::int16_t /*binaryScaleFactor*/,
-    std::uint16_t /*decimalScaleFactor*/,
+    std::int16_t /*decimalScaleFactor*/,
     std::float_t /*referenceValue*/,
     std::uint8_t /*bitsPerValue*/,
     std::uint8_t /*flags*/,
@@ -462,7 +462,7 @@ void SecondOrderPacking::decodeValues_SPD(
     T::Data_ptr bitmap,
     std::size_t bitmapSizeInBytes,
     std::int16_t binaryScaleFactor,
-    std::uint16_t decimalScaleFactor,
+    std::int16_t decimalScaleFactor,
     std::float_t referenceValue,
     std::uint8_t bitsPerValue,
     std::uint8_t /*flags*/,

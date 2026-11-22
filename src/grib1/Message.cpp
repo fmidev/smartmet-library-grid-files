@@ -3527,7 +3527,7 @@ std::int16_t Message::getBinaryScaleFactor() const
 
 /*! \brief The method returns the value of the decimal scale factor. */
 
-std::uint16_t Message::getDecimalScaleFactor() const
+std::int16_t Message::getDecimalScaleFactor() const
 {
   FUNCTION_TRACE
   try

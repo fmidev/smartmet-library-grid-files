@@ -56,7 +56,7 @@ class SimplePacking : public DataDefinition
     mutable T::Data_ptr     mData;                 //!< Pointer to the packed binary data.
     mutable std::size_t     mDataSize;             //!< Size of the packed data in bytes.
     mutable std::int16_t    mBinaryScaleFactor;    //!< Binary scale factor E.
-    mutable std::uint16_t   mDecimalScaleFactor;   //!< Decimal scale factor D.
+    mutable std::int16_t    mDecimalScaleFactor;   //!< Decimal scale factor D.
     mutable std::float_t    mReferenceValue;       //!< Reference value R (minimum packed value).
     mutable std::uint8_t    mBitsPerValue;         //!< Number of bits used for each packed value.
     mutable double          mEfac;                 //!< Precomputed 2^E.

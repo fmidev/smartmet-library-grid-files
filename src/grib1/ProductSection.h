@@ -115,7 +115,7 @@ class ProductSection : public GRID::MessageSection
     std::uint8_t      getNumberMissingFromAveragesOrAccumulations() const;
     std::uint8_t      getCenturyOfReferenceTimeOfData() const;
     std::uint8_t      getSubCentre() const;
-    std::uint16_t     getDecimalScaleFactor() const;
+    std::int16_t      getDecimalScaleFactor() const;
     T::TimeString     getReferenceTime() const;
     T::TimeString     getForecastTime() const;
     T::ForecastType   getForecastType() const;
