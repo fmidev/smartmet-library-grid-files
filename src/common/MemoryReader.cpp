@@ -482,22 +482,17 @@ int MemoryReader::search_string(const char *_str)
     if (_str == nullptr)
       throw Fmi::Exception(BCP,"The '_str' parameter points to nullptr!");
 
-    auto *p = (uchar*)_str;
-    uchar *r = readPtr;
-    while (*p != '\0' && r < endPtr)
-    {
-      if (*p == *r)
-        p++;
-      else
-        p = (uchar*)_str;
+    // Try each start position in turn: after a partial match the search must continue
+    // from the byte after the start of that match, not after its end
 
-      r++;
+    const auto len = strlen(_str);
+    for (uchar *r = readPtr; r + len <= endPtr; r++)
+    {
+      if (memcmp(r,_str,len) == 0)
+        return C_INT(r - readPtr);
     }
 
-    if (*p != '\0')
-      return -1;
-
-    return C_INT(r - readPtr) - strlen(_str);
+    return -1;
   }
   catch (...)
   {

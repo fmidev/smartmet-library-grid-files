@@ -43,3 +43,14 @@ BOOST_AUTO_TEST_CASE(write_int8_keeps_negative_values)
   BOOST_CHECK_EQUAL(static_cast<int>(buffer[0]), 0x85);
   BOOST_CHECK_EQUAL(static_cast<int>(buffer[1]), 0x05);
 }
+
+BOOST_AUTO_TEST_CASE(search_string_after_partial_match)
+{
+  char data[] = "xxGGRIBxx";
+  MemoryReader reader(reinterpret_cast<unsigned char*>(data), std::strlen(data));
+  BOOST_CHECK(reader.search_string("GRIB") >= 0);
+
+  char data2[] = "ababac";
+  MemoryReader reader2(reinterpret_cast<unsigned char*>(data2), std::strlen(data2));
+  BOOST_CHECK(reader2.search_string("abac") >= 0);
+}
