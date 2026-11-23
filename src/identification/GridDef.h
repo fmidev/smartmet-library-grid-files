@@ -426,11 +426,13 @@ class GridDef
     time_t                  mGrib1_parameterDef_modificationTime;
     Grib1ParamDef_vec       mGrib1_parameterDef_records;
     Grib1ParamDef_list      mGrib1_parameterDef_cache;
+    std::list<std::vector<uint>> mGrib1_parameterDef_cacheCompetitors;  //!< Record indexes competing with each cached definition
 
     string_vec              mGrib2_parameterDef_files;
     time_t                  mGrib2_parameterDef_modificationTime;
     Grib2ParamDef_vec       mGrib2_parameterDef_records;
     Grib2ParamDef_list      mGrib2_parameterDef_cache;
+    std::list<std::vector<uint>> mGrib2_parameterDef_cacheCompetitors;  //!< Record indexes competing with each cached definition
 
     string_vec              mFmi_parameterDef_files;
     time_t                  mFmi_parameterDef_modificationTime;

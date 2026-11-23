@@ -175,6 +175,115 @@ uint countMatchingAttributes(const MessageType& message,const DefType& def)
   }
   return points;
 }
+
+
+
+
+
+/*! \brief Returns the index of the definition which matches the message with the most attributes
+    (the first one of them), or -1. If an index list is given then only those definitions
+    are searched. */
+
+template <class MessageType,class DefType>
+int findBestParameterDef(const MessageType& message,const std::vector<DefType>& records,const std::vector<uint> *indexList)
+{
+  int best = -1;
+  uint maxPoints = 0;
+  std::size_t count = (indexList != nullptr ? indexList->size() : records.size());
+
+  for (std::size_t t=0; t<count; t++)
+  {
+    uint index = (indexList != nullptr ? (*indexList)[t] : t);
+    const DefType& rec = records[index];
+    uint requiredPoints = rec.mParameterList.size();
+    if (maxPoints < requiredPoints)
+    {
+      uint points = countMatchingAttributes(message,rec);
+      if (points == requiredPoints && points > maxPoints)
+      {
+        best = index;
+        maxPoints = points;
+      }
+    }
+  }
+  return best;
+}
+
+
+
+
+
+/*! \brief Returns the indexes of the definitions which can match a message matching the given
+    definition at least as well as it does: they have at least as many attributes and no
+    attribute with a different value. The definition itself is one of them. */
+
+template <class DefType>
+std::vector<uint> findCompetingParameterDefs(const DefType& def,const std::vector<DefType>& records)
+{
+  std::vector<uint> indexList;
+  uint sz = records.size();
+  for (uint t=0; t<sz; t++)
+  {
+    const DefType& rec = records[t];
+    if (rec.mParameterList.size() < def.mParameterList.size())
+      continue;
+
+    bool compatible = true;
+    for (auto a = def.mParameterList.begin(); a != def.mParameterList.end() && compatible; ++a)
+    {
+      for (auto b = rec.mParameterList.begin(); b != rec.mParameterList.end() && compatible; ++b)
+      {
+        if (a->first == b->first  &&  a->second != b->second)
+          compatible = false;
+      }
+    }
+
+    if (compatible)
+      indexList.push_back(t);
+  }
+  return indexList;
+}
+
+
+
+
+
+/*! \brief Returns the GRIB parameter id of the message. A definition found from the cache
+    is not the answer as such: a more specific definition may also match the message, hence
+    the definitions competing with the cached one are searched too. */
+
+template <class MessageType,class DefType>
+T::GribParamId findGribParameterId(const MessageType& message,const std::vector<DefType>& records,std::list<DefType>& cache,std::list<std::vector<uint>>& cacheCompetitors)
+{
+  auto competitors = cacheCompetitors.begin();
+  for (auto p = cache.begin(); p != cache.end() && competitors != cacheCompetitors.end(); ++p, ++competitors)
+  {
+    uint requiredPoints = p->mParameterList.size();
+    uint points = countMatchingAttributes(message,*p);
+    if (points == requiredPoints)
+    {
+      int index = findBestParameterDef(message,records,&(*competitors));
+      if (index >= 0)
+        return records[index].mGribParameterId;
+
+      return p->mGribParameterId;
+    }
+  }
+
+  int index = findBestParameterDef(message,records,nullptr);
+  if (index < 0  ||  records[index].mGribParameterId == 0)
+    return 0;
+
+  cache.push_front(records[index]);
+  cacheCompetitors.push_front(findCompetingParameterDefs(records[index],records));
+  if (cache.size() > 100)
+  {
+    cache.pop_back();
+    cacheCompetitors.pop_back();
+  }
+
+  return records[index].mGribParameterId;
+}
 }  // namespace
 
 
@@ -427,6 +536,8 @@ void GridDef::updateGrib1()
     if (tt != mGrib1_parameterDef_modificationTime)
     {
       mGrib1_parameterDef_records.clear();
+      mGrib1_parameterDef_cache.clear();
+      mGrib1_parameterDef_cacheCompetitors.clear();
       for (auto& mGrib1_parameterDef_file : mGrib1_parameterDef_files)
       {
         loadGrib1ParameterDefs(mGrib1_parameterDef_file.c_str());
@@ -455,6 +566,8 @@ void GridDef::updateGrib2()
     if (tt != mGrib2_parameterDef_modificationTime)
     {
       mGrib2_parameterDef_records.clear();
+      mGrib2_parameterDef_cache.clear();
+      mGrib2_parameterDef_cacheCompetitors.clear();
       for (auto& mGrib2_parameterDef_file : mGrib2_parameterDef_files)
       {
         loadGrib2ParameterDefs(mGrib2_parameterDef_file.c_str());
@@ -4693,42 +4806,7 @@ T::GribParamId GridDef::getGribParameterId(const GRIB1::Message& message)
   FUNCTION_TRACE
   try
   {
-    T::GribParamId parameterId = 0;
-    uint maxPoints = 0;
-
-    for (auto& p : mGrib1_parameterDef_cache)
-    {
-      uint requiredPoints = p.mParameterList.size();
-      uint points = countMatchingAttributes(message,p);
-
-      if (points == requiredPoints)
-        return p.mGribParameterId;
-    }
-
-    Grib1ParameterDef def;
-    for (auto& mGrib1_parameterDef_record : mGrib1_parameterDef_records)
-    {
-      uint requiredPoints = mGrib1_parameterDef_record.mParameterList.size();
-      if (maxPoints < requiredPoints)
-      {
-        uint points = countMatchingAttributes(message,mGrib1_parameterDef_record);
-
-        if (points == requiredPoints && points > maxPoints)
-        {
-          parameterId = mGrib1_parameterDef_record.mGribParameterId;
-          maxPoints = points;
-          def = mGrib1_parameterDef_record;
-        }
-      }
-    }
-
-    if (parameterId != 0)
-    {
-      mGrib1_parameterDef_cache.push_front(def);
-      if (mGrib1_parameterDef_cache.size() > 100)
-        mGrib1_parameterDef_cache.pop_back();
-    }
-    return parameterId;
+    return findGribParameterId(message,mGrib1_parameterDef_records,mGrib1_parameterDef_cache,mGrib1_parameterDef_cacheCompetitors);
   }
   catch (...)
   {
@@ -4747,40 +4825,7 @@ T::GribParamId GridDef::getGribParameterId(const GRIB2::Message& message)
   FUNCTION_TRACE
   try
   {
-    uint maxPoints = 0;
-    T::GribParamId parameterId = 0;
-    for (auto& p : mGrib2_parameterDef_cache)
-    {
-      uint requiredPoints = p.mParameterList.size();
-      uint points = countMatchingAttributes(message,p);
-
-      if (points == requiredPoints)
-        return p.mGribParameterId;
-    }
-    Grib2ParameterDef def;
-    for (auto& mGrib2_parameterDef_record : mGrib2_parameterDef_records)
-    {
-      uint requiredPoints = mGrib2_parameterDef_record.mParameterList.size();
-      if (maxPoints < requiredPoints)
-      {
-        uint points = countMatchingAttributes(message,mGrib2_parameterDef_record);
-
-        if (points == requiredPoints && points > maxPoints)
-        {
-          parameterId = mGrib2_parameterDef_record.mGribParameterId;
-          maxPoints = points;
-          def = mGrib2_parameterDef_record;
-        }
-      }
-    }
-
-    if (parameterId != 0)
-    {
-      mGrib2_parameterDef_cache.push_front(def);
-      if (mGrib2_parameterDef_cache.size() > 100)
-        mGrib2_parameterDef_cache.pop_back();
-    }
-    return parameterId;
+    return findGribParameterId(message,mGrib2_parameterDef_records,mGrib2_parameterDef_cache,mGrib2_parameterDef_cacheCompetitors);
   }
   catch (...)
   {
