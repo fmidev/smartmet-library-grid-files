@@ -643,6 +643,52 @@ BOOST_AUTO_TEST_CASE(transverse_mercator)
       });
 }
 
+// Rotated and stretched Gaussian grids (GRIB2 templates 3.41 - 3.43) have no coordinates in
+// grid-files, but the grid size and the values must be right. The fixtures have the field of
+// grib2_regular_gg (32 x 16 points) and no reference files of their own.
+
+BOOST_DATA_TEST_CASE(rotated_and_stretched_gaussian,
+                     bdata::make({"grib2_rotated_gg", "grib2_stretched_gg",
+                                  "grib2_stretched_rotated_gg"}),
+                     name)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        const Reference ref = readReference(DIR + "/grib2_regular_gg.ref");
+        BOOST_TEST_REQUIRE(ref.points.size() == 512U);
+
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 1U);
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        const auto d = msg->getGridDimensions();
+        BOOST_TEST(d.nx() == 32U);
+        BOOST_TEST(d.ny() == 16U);
+        BOOST_TEST(msg->getGridColumnCount() == 32U);
+        BOOST_TEST(msg->getGridRowCount() == 16U);
+        BOOST_TEST(msg->getGridOriginalValueCount() == 512U);
+
+        T::ParamValue_vec values;
+        msg->getGridOriginalValueVector(values);
+        BOOST_TEST_REQUIRE(values.size() == 512U);
+        std::size_t bad = 0;
+        for (std::size_t k = 0; k < values.size(); k++)
+        {
+          if (!sameValue(ref.points[k].value, values[k]))
+            bad++;
+        }
+        BOOST_TEST(bad == 0U, bad << " values differ");
+
+        // The last point of the grid
+        BOOST_TEST(sameValue(ref.points[511].value, msg->getGridValueByGridPoint(31, 15)));
+      });
+}
+
 // A point outside the grid in the j direction must not be accepted because of its i position
 
 BOOST_DATA_TEST_CASE(point_outside_latlon_grid,

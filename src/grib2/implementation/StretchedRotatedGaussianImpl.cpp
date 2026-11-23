@@ -118,7 +118,7 @@ T::Dimensions StretchedRotatedGaussianImpl::getGridDimensions() const
     if (!mGaussian.getGrid()->getNi() || !mGaussian.getGrid()->getNj())
       return {};
 
-    return T::Dimensions(*mGaussian.getGrid()->getNi(),*mGaussian.getGrid()->getNi());
+    return T::Dimensions(*mGaussian.getGrid()->getNi(),*mGaussian.getGrid()->getNj());
   }
   catch (...)
   {

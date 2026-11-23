@@ -483,6 +483,12 @@ std::vector<Case> cases()
   // ---- GRIB2 Gaussian ----
   ret.push_back({"grib2_regular_gg", "regular_gg_sfc_grib2", T2_GRIB2 + regular_gg, "grid_simple"});
   ret.push_back({"grib2_reduced_gg", "reduced_gg_sfc_grib2", T2_GRIB2 + reduced_gg, "grid_simple"});
+  // Rotated and stretched Gaussian grids (templates 3.41 - 3.43) with the field of
+  // grib2_regular_gg: neither ecCodes nor grid-files has coordinates for them, no reference
+  for (const std::string type : {"rotated_gg", "stretched_gg", "stretched_rotated_gg"})
+    ret.push_back({"grib2_" + type, "regular_gg_sfc_grib2",
+                   std::vector<Key>{{"gridType", type}} + T2_GRIB2 + regular_gg, "grid_simple", 16,
+                   false, false});
 
   // ---- GRIB1 ----
   ret.push_back({"grib1_regular_ll", "regular_ll_sfc_grib1", T2_GRIB1 + ll_jpos + ll, "grid_simple"});
