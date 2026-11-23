@@ -37,6 +37,7 @@ namespace
 {
 const std::string NETCDF = "synthetic/netcdf_latlon.nc";
 const std::string NETCDF_PACKED = "synthetic/netcdf_packed.nc";
+const std::string NETCDF_LEVELS = "synthetic/netcdf_levels.nc";
 const std::string QUERYDATA_PS = testData("ecpinta/200808041930_ecmwf_eurooppa_pinta.sqd");
 const std::string QUERYDATA_LATLON = testData("eclocal/ecmwf.sqd");
 
@@ -316,6 +317,42 @@ BOOST_AUTO_TEST_CASE(netcdf_small_scale_factor)
             }
           }
           BOOST_TEST(bad == 0U, bad << " values of time step " << t << " are wrong");
+        }
+      });
+}
+
+// A variable with levels, t(time,level,lat,lon): the value is 200 + 20*t + 5*l + j + 0.1*i
+
+BOOST_AUTO_TEST_CASE(netcdf_levels)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF_LEVELS);
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 6U);
+
+        const int levels[] = {850, 700, 500};
+        for (uint t = 0; t < 2; t++)
+        {
+          for (uint l = 0; l < 3; l++)
+          {
+            GRID::Message *m = gf.getMessageByIndex(t * 3 + l);
+            BOOST_TEST_CONTEXT("time step " << t << " level " << l)
+            {
+              BOOST_TEST(m->getForecastTime() == (t == 0 ? "20260101T000000" : "20260101T060000"));
+              BOOST_TEST(m->getGridParameterLevel() == levels[l]);
+              T::ParamValue_vec values;
+              m->getGridValueVector(values);
+              BOOST_TEST_REQUIRE(values.size() == 48U);
+              std::size_t bad = 0;
+              for (uint j = 0; j < 6; j++)
+                for (uint i = 0; i < 8; i++)
+                  if (std::fabs(values[j * 8 + i] - (200 + 20 * t + 5 * l + j + 0.1 * i)) > 1e-4)
+                    bad++;
+              BOOST_TEST(bad == 0U, bad << " values are wrong, the first value is " << values[0]);
+            }
+          }
         }
       });
 }

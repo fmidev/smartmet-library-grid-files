@@ -1685,7 +1685,6 @@ void addMessageInfos(MemoryReader& memoryReader,const MessageInfo& info,Int64 da
       messageInfoList.push_back(msg);
       dataStartOffset += dataSize;
     }
-    dataStartOffset += levelCount;
   }
 }
 

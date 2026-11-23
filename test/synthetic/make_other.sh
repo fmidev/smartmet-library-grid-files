@@ -83,3 +83,49 @@ data:
 """ % ", ".join(vals))
 PY
 ncgen -k classic -o netcdf_packed.nc netcdf_packed.cdl
+
+# ---- NetCDF classic with levels: t(time,level,lat,lon) on the same grid, 2 times and 3 levels,
+# ---- value 200 + 20*t + 5*l + j + 0.1*i ----
+python3 - <<'PY'
+nt, nl, nlat, nlon = 2, 3, 6, 8
+vals = []
+for t in range(nt):
+    for l in range(nl):
+        for j in range(nlat):
+            for i in range(nlon):
+                vals.append("%.1f" % (200 + 20 * t + 5 * l + j + 0.1 * i))
+with open("netcdf_levels.cdl", "w") as f:
+    f.write("""netcdf netcdf_levels {
+dimensions:
+  time = 2 ;
+  level = 3 ;
+  lat = 6 ;
+  lon = 8 ;
+variables:
+  double time(time) ;
+    time:units = "hours since 2026-01-01 00:00:00" ;
+    time:standard_name = "time" ;
+  float level(level) ;
+    level:units = "hPa" ;
+    level:standard_name = "air_pressure" ;
+    level:positive = "down" ;
+  float lat(lat) ;
+    lat:units = "degrees_north" ;
+    lat:standard_name = "latitude" ;
+  float lon(lon) ;
+    lon:units = "degrees_east" ;
+    lon:standard_name = "longitude" ;
+  float t(time, level, lat, lon) ;
+    t:units = "K" ;
+    t:standard_name = "air_temperature" ;
+    t:long_name = "Temperature" ;
+data:
+  time = 0, 6 ;
+  level = 850, 700, 500 ;
+  lat = 60, 61, 62, 63, 64, 65 ;
+  lon = 20, 21, 22, 23, 24, 25, 26, 27 ;
+  t = %s ;
+}
+""" % ", ".join(vals))
+PY
+ncgen -k classic -o netcdf_levels.nc netcdf_levels.cdl
