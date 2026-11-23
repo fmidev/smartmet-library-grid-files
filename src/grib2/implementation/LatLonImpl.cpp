@@ -446,8 +446,8 @@ bool LatLonImpl::getGridLatLonCoordinatesByOriginalCoordinates(double x,double y
 {
   try
   {
-    lat = x;
-    lon = y;
+    lat = y;
+    lon = x;
 
     return true;
   }

@@ -249,6 +249,22 @@ BOOST_DATA_TEST_CASE(decode, bdata::make(fixtureNames()), name)
               continue;
             }
 
+            // The projection coordinates of the grid point must convert back to the same place
+            double x = 0;
+            double y = 0;
+            double lat2 = 0;
+            double lon2 = 0;
+            ok = msg->getGridOriginalCoordinatesByGridPoint(i, j, x, y) &&
+                 msg->getGridLatLonCoordinatesByOriginalCoordinates(x, y, lat2, lon2);
+            if (!ok || std::fabs(lat2 - p.lat) > 1e-3 || lonDiff(lon2, p.lon) > 1e-3)
+            {
+              if (bad++ < 5)
+                BOOST_ERROR("grid point (" << i << "," << j << ") original coordinates " << x << ","
+                                           << y << " -> grid-files " << lat2 << "," << lon2
+                                           << ", ecCodes " << p.lat << "," << p.lon);
+              continue;
+            }
+
             T::ParamValue value = msg->getGridValueByGridPoint(i, j);
             if (!sameValue(p.value, value) && bad++ < 5)
               BOOST_ERROR("grid point (" << i << "," << j << ") value " << value << ", ecCodes "

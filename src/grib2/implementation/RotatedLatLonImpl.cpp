@@ -757,12 +757,12 @@ bool RotatedLatLonImpl::getGridOriginalCoordinatesByLatLonCoordinates(double lat
         \return        The method return true if the latlon values were successfully returned.
 */
 
-bool RotatedLatLonImpl::getGridLatLonCoordinatesByOriginalCoordinates(double x,double y,double& /*lat*/,double& /*lon*/) const
+bool RotatedLatLonImpl::getGridLatLonCoordinatesByOriginalCoordinates(double x,double y,double& lat,double& lon) const
 {
   try
   {
-    double lat = y;
-    double lon = x;
+    lat = y;
+    lon = x;
 
     return convert(mSpatialReference,latlonSpatialReference,1,&lon,&lat);
   }
