@@ -108,3 +108,26 @@ BOOST_AUTO_TEST_CASE(client_of_a_long_server_name)
   // The same client is reused
   BOOST_CHECK(fetcher.getClient(server.c_str(), 1, DataFetcher_network::Protocol::HTTP) == client);
 }
+
+// The number in front of a unit may have decimals; a long unit text is not a number and a unit
+
+BOOST_AUTO_TEST_CASE(units_with_a_decimal_number)
+{
+  double value = 0;
+  std::string units;
+  parseUnits("100 km", value, units);
+  BOOST_CHECK_EQUAL(value, 100);
+  BOOST_CHECK_EQUAL(units, "km");
+
+  parseUnits("0.5 km", value, units);
+  BOOST_CHECK_EQUAL(value, 0.5);
+  BOOST_CHECK_EQUAL(units, "km");
+
+  parseUnits("km", value, units);
+  BOOST_CHECK_EQUAL(value, 0);
+  BOOST_CHECK_EQUAL(units, "km");
+
+  const std::string longUnits(5000, 'm');
+  parseUnits(longUnits.c_str(), value, units);
+  BOOST_CHECK_EQUAL(units, longUnits);
+}

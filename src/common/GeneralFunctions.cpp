@@ -1988,31 +1988,22 @@ void parseUnits(const char *unitString,double& value,std::string& units)
   try
   {
     const char *p = unitString;
-    char val[100];
-    char *v = val;
-    char unit[100];
-    char *u = unit;
+    std::string val;
+    std::string unit;
 
     while (*p != '\0')
     {
-      if (isdigit(*p))
-      {
-        *v = *p;
-        v++;
-      }
+      // A decimal point belongs to the number when a digit follows it
+      if (isdigit(*p) || (*p == '.' && isdigit(*(p+1))))
+        val += *p;
 
       if (isalpha(*p))
-      {
-        *u = *p;
-        u++;
-      }
+        unit += *p;
+
       p++;
     }
 
-    *u = '\0';
-    *v = '\0';
-
-    value = strtod(val, nullptr);
+    value = strtod(val.c_str(), nullptr);
     units = unit;
   }
   catch (...)
