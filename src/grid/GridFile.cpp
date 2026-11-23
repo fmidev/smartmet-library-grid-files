@@ -2057,7 +2057,9 @@ GRID::Message* GridFile::getMessageByIndex(std::size_t index)
       return msg->second;
     }
     printf("*** GridFile.cpp: Message not found (%s) %lu / %lu /%lu\n",mMemoryMapInfo->filename.c_str(),index,mMessages.size(),mMessagePositions.size());
-    if (mMessages.size() != mMessagePositions.size())
+    // The messages can be created again only if their positions are known. A file read
+    // with read() has no message positions, and it would lose its messages for good.
+    if (!mMessagePositions.empty()  &&  mMessages.size() != mMessagePositions.size())
     {
       mMessages.clear();
       mMemoryMapInfo->memoryPtr = nullptr;

@@ -404,3 +404,24 @@ BOOST_AUTO_TEST_CASE(grib1_number_included_in_average)
         BOOST_TEST(int(section.getNumberMissingFromAveragesOrAccumulations()) == 3);
       });
 }
+
+// Asking for a message which does not exist must not lose the messages of the file
+
+BOOST_AUTO_TEST_CASE(unknown_message_index)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib2_regular_ll_simple.grib");
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 1U);
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        BOOST_TEST(gf.getMessageByIndex(1) == nullptr);
+        BOOST_TEST(gf.getNumberOfMessages() == 1U);
+        BOOST_TEST(gf.getMessageByIndex(0) == msg);
+      });
+}
