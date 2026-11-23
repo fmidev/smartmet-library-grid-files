@@ -64,3 +64,15 @@ BOOST_AUTO_TEST_CASE(time_periods)
   BOOST_CHECK_EQUAL(timePeriodToSeconds("1d"), 86400);
   BOOST_CHECK_EQUAL(timePeriodToSeconds("10"), 600);
 }
+
+// The unit is the text after the number: only its first letter matters
+
+BOOST_AUTO_TEST_CASE(time_periods_with_long_unit_names)
+{
+  BOOST_CHECK_EQUAL(timePeriodToSeconds("30seconds"), 30);
+  BOOST_CHECK_EQUAL(timePeriodToSeconds("5minutes"), 300);
+  BOOST_CHECK_EQUAL(timePeriodToSeconds("5 min"), 300);
+  BOOST_CHECK_EQUAL(timePeriodToSeconds("2hours"), 7200);
+  BOOST_CHECK_EQUAL(timePeriodToSeconds("3days"), 259200);
+  BOOST_CHECK_EQUAL(timePeriodToSeconds("2H"), 7200);
+}

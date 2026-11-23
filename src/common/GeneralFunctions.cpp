@@ -2878,44 +2878,22 @@ int timePeriodToSeconds(const char *timePeriod)
 {
   try
   {
-    std::string tmpStr(timePeriod);
-    char *tmp = tmpStr.data();
-    char *p = strcasestr(tmp, "s");
-    if (p != nullptr)
+    // The unit is the first letter after the number ("5m", "5min", "5 minutes"); minutes by default
+    char *p = nullptr;
+    int value = static_cast<int>(strtol(timePeriod, &p, 10));
+    while (*p == ' ')
+      p++;
+
+    switch (tolower(*p))
     {
-      *p = '\0';
-      return static_cast<int>(strtol(tmp, nullptr, 10));
-    }
-    else
-    {
-      char *p = strcasestr(tmp, "m");
-      if (p != nullptr)
-      {
-        *p = '\0';
-        return (static_cast<int>(strtol(tmp, nullptr, 10)) * 60);
-      }
-      else
-      {
-        char *p = strcasestr(tmp, "h");
-        if (p != nullptr)
-        {
-          *p = '\0';
-          return (static_cast<int>(strtol(tmp, nullptr, 10)) * 3600);
-        }
-        else
-        {
-          char *p = strcasestr(tmp, "d");
-          if (p != nullptr)
-          {
-            *p = '\0';
-            return (static_cast<int>(strtol(tmp, nullptr, 10)) * 3600 * 24);
-          }
-          else
-          {
-            return (static_cast<int>(strtol(tmp, nullptr, 10)) * 60);
-          }
-        }
-      }
+      case 's':
+        return value;
+      case 'h':
+        return value * 3600;
+      case 'd':
+        return value * 3600 * 24;
+      default:
+        return value * 60;
     }
   }
   catch (...)
