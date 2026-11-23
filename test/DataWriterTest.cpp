@@ -103,3 +103,23 @@ BOOST_AUTO_TEST_CASE(read_eof_lines_of_a_big_file)
     BOOST_CHECK_EQUAL_COLLECTIONS(lines.begin(), lines.end(), expected.begin(), expected.end());
   }
 }
+
+// writeBits accepts up to 64 bits
+
+BOOST_AUTO_TEST_CASE(write_more_than_32_bits)
+{
+  uchar buffer[16] = {0};
+  BitArrayWriter writer(buffer, 128);
+  writer.writeBits(40, 0x8000000001ULL);
+  writer.writeBits(64, 0x8123456789ABCDEFULL);
+
+  const uchar expected[13] = {0x80, 0, 0, 0, 1, 0x81, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
+  BOOST_CHECK_EQUAL_COLLECTIONS(buffer, buffer + 13, expected, expected + 13);
+
+  // Bit 31 must not be extended to the upper bits
+  uchar buffer2[8] = {0};
+  BitArrayWriter writer2(buffer2, 64);
+  writer2.writeBits(34, 0x80000000ULL);
+  const uchar expected2[5] = {0x20, 0, 0, 0, 0};
+  BOOST_CHECK_EQUAL_COLLECTIONS(buffer2, buffer2 + 5, expected2, expected2 + 5);
+}

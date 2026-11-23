@@ -167,7 +167,7 @@ void BitArrayWriter::writeBits(unsigned int numberOfBits,UInt64 value)
 
     for (unsigned int i=0; i<numberOfBits; i++)
     {
-      UInt64 m = 1 << (numberOfBits-i-1);
+      UInt64 m = C_UINT64(1) << (numberOfBits-i-1);
       if ((value & m) != 0)
         writeBitNoCheck(true);
       else
