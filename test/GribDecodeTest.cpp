@@ -34,6 +34,7 @@
 #include "../src/grid/GridFile.h"
 #include "../src/grid/Message.h"
 #include "../src/grib1/Message.h"
+#include "../src/grib1/ProductSection.h"
 #include "../src/grib1/Properties.h"
 #include "../src/grib1/implementation/LambertConformalImpl.h"
 #include "../src/grib2/Message.h"
@@ -568,5 +569,31 @@ BOOST_DATA_TEST_CASE(reduced_gaussian_proj4,
         std::string proj4;
         BOOST_CHECK_NO_THROW(proj4 = msg->getProj4());
         BOOST_TEST(proj4.find("+proj=longlat") != std::string::npos, proj4);
+      });
+}
+
+// A point outside the grid in the j direction must not be accepted because of its i position
+
+BOOST_DATA_TEST_CASE(point_outside_latlon_grid,
+                     bdata::make({"grib1_regular_ll", "grib2_regular_ll_simple"}),
+                     name)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        // 16 x 12 points from 18E 58N in steps of one degree: 30E is column 12
+        BOOST_TEST_REQUIRE(msg->getGridRowCount() == 12U);
+        double i = 0;
+        double j = 0;
+        BOOST_TEST(msg->getGridPointByOriginalCoordinates(30.0, 60.0, i, j));
+        BOOST_TEST(!msg->getGridPointByOriginalCoordinates(29.0, 80.0, i, j));
+        BOOST_TEST(!msg->getGridPointByOriginalCoordinates(30.0, 80.0, i, j));
       });
 }

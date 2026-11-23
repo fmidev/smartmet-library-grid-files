@@ -696,7 +696,7 @@ bool LatLonImpl::getGridPointByOriginalCoordinates(double x,double y,double& gri
     if (j < 0 && (int)(j*100000) == 0)
       j = 0;
 
-    if (j >= C_DOUBLE(mNj) && (int)((i-mNj)*100000) == 0)
+    if (j >= C_DOUBLE(mNj) && (int)((j-mNj)*100000) == 0)
       j = C_DOUBLE(mNj)-0.000001;
 
     if (i < 0 || j < 0 || i >= C_DOUBLE(mNi) ||  j >= C_DOUBLE(mNj))
