@@ -288,3 +288,17 @@ BOOST_AUTO_TEST_CASE(netcdf_time_units_with_a_time_zone)
     }
   }
 }
+
+// The last line of a CSV file does not need to end with a newline
+
+BOOST_AUTO_TEST_CASE(csv_file_without_a_final_newline)
+{
+  GridTest::TempFile file("a;b;c\nd;e;f");
+  std::vector<std::vector<std::string>> records;
+  readCsvFile(file.name().c_str(), records);
+  BOOST_REQUIRE_EQUAL(records.size(), 2U);
+  BOOST_REQUIRE_EQUAL(records[0].size(), 3U);
+  BOOST_REQUIRE_EQUAL(records[1].size(), 3U);
+  BOOST_CHECK_EQUAL(records[0][2], "c");
+  BOOST_CHECK_EQUAL(records[1][2], "f");
+}

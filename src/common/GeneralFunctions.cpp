@@ -3209,6 +3209,10 @@ void splitCsvLine(char *st,std::vector<std::vector<std::string>>& records)
     }
   }
 
+  // The last line of a file may end without a newline
+  if (*field[c-1] != '\0')
+    c++;
+
   //printf("\n");
   if (c > 1)
   {
