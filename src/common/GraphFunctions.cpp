@@ -2118,6 +2118,9 @@ void writeStreamline(std::vector<T::Coordinate>& lineCoordinates, int lineLen, i
 {
   MemoryWriter memoryWrite(data, dataSize, false);
 
+  // A line has lineLen - 4 points: a shorter length would give no points and would never advance
+  lineLen = std::max(lineLen,5);
+
   int cnt = lineCoordinates.size();
   for (int t = 0; t < cnt; t = t + lineLen)
   {

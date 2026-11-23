@@ -28,3 +28,32 @@ BOOST_AUTO_TEST_CASE(utc_time_ignores_the_tz_variable)
   unsetenv("TZ");
   BOOST_CHECK_EQUAL(utcTimeToTimeT("20240101T000000"), 1704067200);
 }
+
+// A streamline is cut into lines of lineLen - 4 points: a shorter line length must not loop forever
+
+BOOST_AUTO_TEST_CASE(streamlines_with_a_too_short_line_length)
+{
+  const int width = 10;
+  const int height = 10;
+  T::ParamValue_vec directions(width * height, 90);
+  std::vector<T::Coordinate> coordinates;
+  for (int y = 0; y < height; y++)
+    for (int x = 0; x < width; x++)
+      coordinates.emplace_back(x, y);
+
+  for (int lineLen = -1; lineLen <= 4; lineLen++)
+  {
+    T::ByteData_vec streamlines;
+    getStreamlines(directions, &coordinates, width, height, 2, 20, lineLen, 5, 5, streamlines);
+    BOOST_CHECK(!streamlines.empty());
+    BOOST_CHECK(streamlines.size() < 1000);
+    for (const auto& wkb : streamlines)
+    {
+      // byte order, type, number of points, the points
+      BOOST_REQUIRE(wkb.size() >= 9);
+      const uint points = (wkb[5] << 24) + (wkb[6] << 16) + (wkb[7] << 8) + wkb[8];
+      BOOST_CHECK(points >= 1);
+      BOOST_CHECK_EQUAL(wkb.size(), 9 + points * 16);
+    }
+  }
+}
