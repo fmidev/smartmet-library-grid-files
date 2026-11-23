@@ -583,11 +583,15 @@ std::string stringReplaceAll(const std::string& st,const std::string& oldStr,con
   try
   {
     std::string s = st;
+    if (oldStr.empty())
+      return s;
+
+    // The search continues after the replacement, which may contain the old string
     std::size_t fp = s.find(oldStr);
     while (fp != std::string::npos)
     {
       s.replace(fp,oldStr.length(),newStr);
-      fp = s.find(oldStr);
+      fp = s.find(oldStr,fp + newStr.length());
     }
     return s;
   }

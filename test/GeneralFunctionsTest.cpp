@@ -131,3 +131,12 @@ BOOST_AUTO_TEST_CASE(units_with_a_decimal_number)
   parseUnits(longUnits.c_str(), value, units);
   BOOST_CHECK_EQUAL(units, longUnits);
 }
+
+// The new text may contain the old one
+
+BOOST_AUTO_TEST_CASE(replace_all_when_the_new_text_contains_the_old_one)
+{
+  BOOST_CHECK_EQUAL(stringReplaceAll("a&b&c", "&", "&amp;"), "a&amp;b&amp;c");
+  BOOST_CHECK_EQUAL(stringReplaceAll("aXXb", "X", "Y"), "aYYb");
+  BOOST_CHECK_EQUAL(stringReplaceAll("abc", "", "Y"), "abc");
+}
