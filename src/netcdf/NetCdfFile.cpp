@@ -1,5 +1,6 @@
 #include "NetCdfFile.h"
 #include <macgyver/Exception.h>
+#include <fmt/format.h>
 #include <ogr_spatialref.h>
 #include <cpl_error.h>
 #include <vector>
@@ -127,7 +128,10 @@ void readNumericAttribute(MemoryReader& memoryReader,uint attrCount,std::vector<
   for (uint a=0; a<attrCount; a++)
   {
     memoryReader >> val;
-    attrValues.push_back(std::to_string(val));
+
+    // The shortest text which gives the same value back: std::to_string would
+    // print six decimals and turn a small scale factor into zero.
+    attrValues.push_back(fmt::format("{}",val));
   }
 }
 }  // namespace

@@ -286,3 +286,36 @@ BOOST_AUTO_TEST_CASE(netcdf_fractional_time_steps)
         BOOST_TEST(gf.getMessageByIndex(1)->getForecastTime() == "20260101T060000");
       });
 }
+
+// Packed values with a small scale factor: value = packed * 2.5e-7 + 0.005
+
+BOOST_AUTO_TEST_CASE(netcdf_small_scale_factor)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF_PACKED);
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 2U);
+
+        for (uint t = 0; t < 2; t++)
+        {
+          GRID::Message *m = gf.getMessageByIndex(t);
+          T::ParamValue_vec values;
+          m->getGridValueVector(values);
+          BOOST_TEST_REQUIRE(values.size() == 48U);
+          std::size_t bad = 0;
+          for (uint j = 0; j < 6; j++)
+          {
+            for (uint i = 0; i < 8; i++)
+            {
+              const double expected = (1000 * t + 100 * j + 10 * i) * 2.5e-7 + 0.005;
+              if (std::fabs(values[j * 8 + i] - expected) > 1e-9 ||
+                  std::fabs(m->getGridValueByGridPoint(i, j) - expected) > 1e-9)
+                bad++;
+            }
+          }
+          BOOST_TEST(bad == 0U, bad << " values of time step " << t << " are wrong");
+        }
+      });
+}
