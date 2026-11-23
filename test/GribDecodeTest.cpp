@@ -207,6 +207,23 @@ BOOST_DATA_TEST_CASE(decode, bdata::make(fixtureNames()), name)
           BOOST_TEST(std::fabs(cellHeight - cellSize) < 1e-6, "cell height " << cellHeight << " km");
         }
 
+        // ---- Corners in the WGS84 world mercator projection ----
+
+        if (!reduced)
+        {
+          T::Coordinate ll[4];
+          T::Coordinate m[4];
+          BOOST_TEST_REQUIRE(msg->getGridLatLonArea(ll[0], ll[1], ll[2], ll[3]));
+          BOOST_TEST_REQUIRE(msg->getGridMetricArea(m[0], m[1], m[2], m[3]));
+          for (int k = 0; k < 4; k++)
+          {
+            // Metres per degree at the equator; the longitude may be given as 0..360
+            const double degree = 6378137.0 * 3.14159265358979323846 / 180;
+            BOOST_TEST(lonDiff(m[k].x() / degree, ll[k].x()) < 1e-5,
+                       "corner " << k << ": longitude " << ll[k].x() << " has x " << m[k].x());
+          }
+        }
+
         // ---- Values in storage order ----
 
         T::ParamValue_vec original;

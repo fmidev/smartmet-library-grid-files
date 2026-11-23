@@ -125,7 +125,7 @@ GridDefinition::GridDefinition()
       latlonSpatialReference->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
     }
 
-    if (sr_wgs84_world_mercator)
+    if (!sr_wgs84_world_mercator)
     {
       sr_wgs84_world_mercator = std::make_shared<T::SpatialRef>();
       sr_wgs84_world_mercator->importFromEPSG(3395);
@@ -163,7 +163,7 @@ GridDefinition::GridDefinition(const GridDefinition& other)
       latlonSpatialReference->importFromEPSG(4326);
       latlonSpatialReference->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
     }
-    if (sr_wgs84_world_mercator)
+    if (!sr_wgs84_world_mercator)
     {
       sr_wgs84_world_mercator = std::make_shared<T::SpatialRef>();
       sr_wgs84_world_mercator->importFromEPSG(3395);
