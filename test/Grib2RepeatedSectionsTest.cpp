@@ -6,6 +6,7 @@
 
 #define BOOST_TEST_MODULE Grib2RepeatedSectionsTest
 #include <boost/test/included/unit_test.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <iterator>
@@ -138,5 +139,89 @@ BOOST_AUTO_TEST_CASE(repeated_sections, *fixtures({CONFIG, GRIB2_FIXTURE}))
           BOOST_TEST(same_values(msg, original.getMessageByIndex(i)),
                      "lazily loaded field " << i << " differs");
         }
+      });
+}
+
+// A repeated field may refer to the bitmap of an earlier field of the same message with bitmap
+// indicator 254 instead of repeating the bitmap.
+
+BOOST_AUTO_TEST_CASE(previously_defined_bitmap)
+{
+  const std::string fixture = "synthetic/grib2_regular_ll_bitmap.grib";
+  requireFixture(CONFIG);
+  requireFixture(fixture);
+
+  withFmiErrors(
+      [&fixture]
+      {
+        Identification::gridDef.init(CONFIG);
+
+        std::ifstream in(fixture, std::ios::binary);
+        Bytes file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+
+        // Field 1 has sections 1-7, field 2 repeats sections 4-7 with a bitmap section which
+        // only refers to the bitmap of field 1
+        auto s = sections(file.data());
+        BOOST_TEST_REQUIRE(s[6].size() > 6U);
+        BOOST_TEST_REQUIRE(int(s[6][5]) == 0);
+        const Bytes previous = {0, 0, 0, 6, 6, 254};
+
+        Bytes body;
+        for (int i = 1; i <= 7; i++)
+          body.insert(body.end(), s[i].begin(), s[i].end());
+        for (int i = 4; i <= 7; i++)
+        {
+          const Bytes &sec = (i == 6 ? previous : s[i]);
+          body.insert(body.end(), sec.begin(), sec.end());
+        }
+
+        Bytes grib(file.begin(), file.begin() + 16);
+        const std::uint64_t total = 16 + body.size() + 4;
+        for (int i = 0; i < 8; i++)
+          grib[8 + i] = static_cast<unsigned char>(total >> (8 * (7 - i)));
+        grib.insert(grib.end(), body.begin(), body.end());
+        for (char c : std::string("7777"))
+          grib.push_back(static_cast<unsigned char>(c));
+
+        TempFile tmp(std::string(grib.begin(), grib.end()), "grib2bitmap254");
+
+        GRID::GridFile original;
+        original.read(fixture);
+        auto *expected = original.getMessageByIndex(0);
+
+        T::ParamValue_vec values;
+        expected->getGridValueVector(values);
+        BOOST_TEST_REQUIRE(std::count(values.begin(), values.end(), ParamValueMissing) > 0);
+
+        GRID::GridFile gf;
+        gf.read(tmp.name());
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 2U);
+        for (uint i = 0; i < 2; i++)
+          BOOST_TEST(same_values(gf.getMessageByIndex(i), expected), "field " << i << " differs");
+
+        // Single grid points must not be read as if the field had no bitmap
+        auto *second = gf.getMessageByIndex(1);
+        const auto columns = second->getGridColumnCount();
+        std::size_t bad = 0;
+        for (std::size_t k = 0; k < values.size(); k++)
+        {
+          const auto value = second->getGridValueByGridPoint(k % columns, k / columns);
+          if (value != expected->getGridValueByGridPoint(k % columns, k / columns))
+            bad++;
+        }
+        BOOST_TEST(bad == 0U, bad << " grid point values of field 1 differ");
+
+        // Lazy loading from the stored position, as the grid engine does
+        GRID::GridFile lazy;
+        lazy.setFileName(tmp.name());
+        GRID::MessageInfo info;
+        info.mFilePosition = second->getFilePosition();
+        info.mMessageSize = second->getMessageSize();
+        info.mMessageType = T::FileTypeValue::Grib2;
+        info.mFileMemoryPtr = nullptr;
+        lazy.newMessage(0, info);
+        auto *msg = lazy.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+        BOOST_TEST(same_values(msg, expected), "lazily loaded field 1 differs");
       });
 }

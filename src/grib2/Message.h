@@ -190,6 +190,7 @@ class Message : public GRID::Message
     void                setDataSection(DataSect_sptr dataSection);
     void                setDataSection(DataSection *dataSection);
     void                setPreviousBitmapSection(BitmapSect_sptr previousBitmapSection);
+    bool                refersToPreviousBitmap() const;
 
     // Fast access to substructures
 

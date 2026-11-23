@@ -1657,7 +1657,10 @@ bool Message::readInheritedSections(MemoryReader& memoryReader)
       section->setMessagePtr(this);
       BitmapSect_sptr bitmap(section);
       section->read(memoryReader);
-      setPreviousBitmapSection(bitmap);
+
+      // The bitmap section of the field itself has not been read yet. Message::read()
+      // drops this bitmap if the field does not refer to it.
+      mPreviousBitmapSection = bitmap;
     }
 
     memoryReader.setReadPosition(readPos);
@@ -1746,6 +1749,10 @@ void Message::read(MemoryReader& memoryReader)
     // All messages must define sections 4-7
 
     checkRequiredSections(mProductSection,mRepresentationSection,mBitmapSection,mDataSection);
+
+    // The bitmap of an earlier field is needed only if the bitmap indicator is 254
+    if (!refersToPreviousBitmap())
+      mPreviousBitmapSection.reset();
 
     if (mMessageSize == 0)
       mMessageSize = (memoryReader.getGlobalReadPosition() - mFilePosition);
@@ -2497,19 +2504,33 @@ void Message::setPreviousBitmapSection(BitmapSect_sptr previousBitmapSection)
   FUNCTION_TRACE
   try
   {
+    if (refersToPreviousBitmap()  &&  previousBitmapSection)
+      mPreviousBitmapSection = std::move(previousBitmapSection);
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP,"Operation failed!",nullptr);
+  }
+}
+
+
+
+
+
+/*! \brief The method returns 'true' if the bitmap section refers to the bitmap of an
+    earlier field of the same GRIB message (bitmap indicator 254). */
+
+bool Message::refersToPreviousBitmap() const
+{
+  try
+  {
     const int refers_to_earlier_bitmap = 254;
 
-    if (mBitmapSection)
-    {
-      auto indicator = mBitmapSection->getBitMapIndicator();
-      if (!missing(indicator))
-      {
-        if (*indicator == refers_to_earlier_bitmap)
-        {
-          mPreviousBitmapSection = std::move(previousBitmapSection);
-        }
-      }
-    }
+    if (!mBitmapSection)
+      return false;
+
+    auto indicator = mBitmapSection->getBitMapIndicator();
+    return (!missing(indicator)  &&  *indicator == refers_to_earlier_bitmap);
   }
   catch (...)
   {
@@ -3443,7 +3464,7 @@ void Message::getGridValueVector(T::ParamValue_vec& values) const
         throw exception;
       }
 
-      if (mRepresentationSection->getDataRepresentationTemplateNumber() != RepresentationSection::Template::GridDataRepresentation || (mBitmapSection != nullptr  &&  mBitmapSection->getBitmapDataSizeInBytes() > 0))
+      if (mRepresentationSection->getDataRepresentationTemplateNumber() != RepresentationSection::Template::GridDataRepresentation || getBitmapDataSizeInBytes() > 0)
         mCacheKey = GRID::valueCache.addValues(values);
     }
     catch (...)
@@ -3862,7 +3883,7 @@ T::ParamValue Message::getGridValueByGridPoint(uint grid_i,uint grid_j) const
     // Trying to find the value from the original grid.
 
     T::ParamValue value = 0;
-    if (mBitmapSection == nullptr  ||  mBitmapSection->getBitmapDataSizeInBytes() == 0)
+    if (getBitmapDataSizeInBytes() == 0)
     {
       if (mRepresentationSection->getDataRepresentationTemplateNumber() == RepresentationSection::Template::GridDataRepresentation)
       {
@@ -3934,7 +3955,7 @@ void Message::getGridValuesByPointList(std::vector<T::Point>& gridPoints,T::Para
 
     // Trying to find values from the original grid.
 
-    if ((mBitmapSection == nullptr  ||  mBitmapSection->getBitmapDataSizeInBytes() == 0)  &&  mRepresentationSection->getDataRepresentationTemplateNumber() == RepresentationSection::Template::GridDataRepresentation)
+    if (getBitmapDataSizeInBytes() == 0  &&  mRepresentationSection->getDataRepresentationTemplateNumber() == RepresentationSection::Template::GridDataRepresentation)
     {
       if (!mPremapped  &&  memoryMapper.isPremapEnabled())
         premap();
@@ -4156,7 +4177,7 @@ void Message::getGridValueVectorByLatLonCoordinateList(std::vector<T::Coordinate
 
     // Uncompressed simple-packed grids are read straight from mapped memory with no
     // lock in the generic path, so there is nothing to batch there.
-    if ((mBitmapSection == nullptr  ||  mBitmapSection->getBitmapDataSizeInBytes() == 0)
+    if (getBitmapDataSizeInBytes() == 0
         &&  mRepresentationSection->getDataRepresentationTemplateNumber() == RepresentationSection::Template::GridDataRepresentation)
     {
       GRID::Message::getGridValueVectorByLatLonCoordinateList(coordinates,areaInterpolationMethod,modificationOperation,modificationParameters,values);
@@ -4644,6 +4665,9 @@ T::Data_ptr Message::getBitmapDataPtr() const
   FUNCTION_TRACE
   try
   {
+    if (mPreviousBitmapSection  &&  refersToPreviousBitmap())
+      return mPreviousBitmapSection->getBitmapDataPtr();
+
     if (mBitmapSection)
       return mBitmapSection->getBitmapDataPtr();
 
@@ -4668,6 +4692,9 @@ std::size_t Message::getBitmapDataSizeInBytes() const
   FUNCTION_TRACE
   try
   {
+    if (mPreviousBitmapSection  &&  refersToPreviousBitmap())
+      return mPreviousBitmapSection->getBitmapDataSizeInBytes();
+
     if (mBitmapSection)
       return mBitmapSection->getBitmapDataSizeInBytes();
 
