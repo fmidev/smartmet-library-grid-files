@@ -946,6 +946,7 @@ void NetCdfFile::readPropertyList(MemoryReader& memoryReader)
 
     std::vector<std::string> dimNames;
     std::vector<std::string> dimLengths;
+    std::string recordDimension;
 
     //printf("dimensions:\n");
     for (uint t=0; t<dimensionCount; t++)
@@ -955,8 +956,12 @@ void NetCdfFile::readPropertyList(MemoryReader& memoryReader)
       uint dimLen = 0;
       memoryReader >> dimLen;
 
+      // The record (unlimited) dimension
       if (dimLen == 0)
+      {
         dimLen = recordCount;
+        recordDimension = std::to_string(t);
+      }
 
       //printf("  [%s][%u]\n",name.c_str(),dimLen);
       dimNames.push_back(name);
@@ -994,6 +999,7 @@ void NetCdfFile::readPropertyList(MemoryReader& memoryReader)
     // ##### Variables #########################################################
 
     std::vector<std::string> variables;
+    Int64 recordSize = 0;
     uint variableCount = 0;
 
     memoryReader >> elemType;
@@ -1066,8 +1072,18 @@ void NetCdfFile::readPropertyList(MemoryReader& memoryReader)
       insertProperty(varName + ".items", items);
       insertProperty(varName + ".offset", offset);
       insertProperty(varName + ".size", vSize);
+
+      // The records of the record variables alternate in the file: the size of a variable is
+      // the size of its one record.
+      if (!dimList.empty()  &&  dimList[0] == recordDimension)
+      {
+        insertProperty(varName + ".record", 1U);
+        recordSize += vSize;
+      }
     }
 
+    insertProperty("netcdf.record.size",recordSize);
+    insertProperty("netcdf.record.count",recordCount);
     insertProperty("netcdf.variables",variables);
   }
   catch (...)
@@ -1346,11 +1362,32 @@ void readTimeList(NetCdfFile& file,MemoryReader& memoryReader,const std::string&
 
   std::vector<double> timeValues;
   //printf("READ TIME %f %f\n",baseValue,scaleFactor);
-  file.readValues(memoryReader,data.type,data.itemCount,data.offset,data.baseValue,data.scaleFactor,timeValues);
 
   uint tc = timeCount;
-  if (data.itemCount > 1)
+
+  uint recordVariable = 0;
+  file.getProperty(timeName + ".record", 0, recordVariable);
+  if (recordVariable)
+  {
+    // The time is a record variable: each record has its own time value
+    Int64 recordSize = 0;
+    uint recordCount = 0;
+    file.getProperty("netcdf.record.size", 0, recordSize);
+    file.getProperty("netcdf.record.count", 0, recordCount);
+    if (C_UINT64(recordCount) > memoryReader.getDataSize())
+      throw Fmi::Exception(BCP,"Invalid NetCDF record count!");
+
+    for (uint r=0; r<recordCount; r++)
+      file.readValues(memoryReader,data.type,data.itemCount,data.offset + r*recordSize,data.baseValue,data.scaleFactor,timeValues);
+
     tc = 1;
+  }
+  else
+  {
+    file.readValues(memoryReader,data.type,data.itemCount,data.offset,data.baseValue,data.scaleFactor,timeValues);
+    if (data.itemCount > 1)
+      tc = 1;
+  }
 
   // Every time step needs data, so the step count cannot exceed the file size
   if (timeCount < 0 || C_UINT64(tc) * std::max<UInt64>(1, timeValues.size()) > memoryReader.getDataSize())
@@ -1667,12 +1704,21 @@ std::string scanningMode(double dx,double dy)
 
 
 
-/*! \brief Creates the message infos of the variable for each time and level. */
+/*! \brief Creates the message infos of the variable for each time and level. The data of a
+    variable is contiguous, except that the time steps of a record variable (recordSize > 0) are
+    one record apart. */
 
-void addMessageInfos(MemoryReader& memoryReader,const MessageInfo& info,Int64 dataStartOffset,uint dataSize,int levelCount,const std::vector<time_t>& timeList,const std::vector<double>& levelList,MessageInfoVec& messageInfoList)
+void addMessageInfos(MemoryReader& memoryReader,const MessageInfo& info,Int64 dataStartOffset,uint dataSize,Int64 recordSize,const std::vector<time_t>& timeList,const std::vector<double>& levelList,MessageInfoVec& messageInfoList)
 {
+  Int64 recordStartOffset = dataStartOffset;
   for (auto tIt : timeList)
   {
+    if (recordSize > 0)
+    {
+      dataStartOffset = recordStartOffset;
+      recordStartOffset += recordSize;
+    }
+
     for (auto lIt : levelList)
     {
       if (C_UINT64(dataStartOffset) + dataSize > memoryReader.getDataSize())
@@ -1832,7 +1878,12 @@ void createVariableMessageInfos(NetCdfFile& file,MemoryReader& memoryReader,cons
   info.mForecastNumber = 0;
   info.mMissingValue = missingValue;
 
-  addMessageInfos(memoryReader,info,dataStartOffset,dataSize,vd.levelCount,timeList,levelList,messageInfoList);
+  Int64 recordSize = 0;
+  uint recordVariable = 0;
+  if (file.getProperty(variable + ".record", 0, recordVariable)  &&  recordVariable)
+    file.getProperty("netcdf.record.size", 0, recordSize);
+
+  addMessageInfos(memoryReader,info,dataStartOffset,dataSize,recordSize,timeList,levelList,messageInfoList);
 }
 }  // namespace
 

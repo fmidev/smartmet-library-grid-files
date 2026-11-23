@@ -129,3 +129,49 @@ data:
 """ % ", ".join(vals))
 PY
 ncgen -k classic -o netcdf_levels.nc netcdf_levels.cdl
+
+# ---- NetCDF classic with an unlimited time dimension (record variables): the t2m of
+# ---- netcdf_latlon and a second record variable, 3 times 6 hours apart ----
+python3 - <<'PY'
+nt, nlat, nlon = 3, 6, 8
+vals = []
+vals2 = []
+for t in range(nt):
+    for j in range(nlat):
+        for i in range(nlon):
+            vals.append("%.2f" % (270 + t * 5 + j * 1.5 + i * 0.25))
+            vals2.append("%.1f" % (1000 + t * 10 + j + i * 0.1))
+with open("netcdf_record.cdl", "w") as f:
+    f.write("""netcdf netcdf_record {
+dimensions:
+  time = UNLIMITED ;
+  lat = 6 ;
+  lon = 8 ;
+variables:
+  double time(time) ;
+    time:units = "hours since 2026-01-01 00:00:00" ;
+    time:standard_name = "time" ;
+  float lat(lat) ;
+    lat:units = "degrees_north" ;
+    lat:standard_name = "latitude" ;
+  float lon(lon) ;
+    lon:units = "degrees_east" ;
+    lon:standard_name = "longitude" ;
+  float t2m(time, lat, lon) ;
+    t2m:units = "K" ;
+    t2m:standard_name = "air_temperature" ;
+    t2m:long_name = "2 metre temperature" ;
+  float msl(time, lat, lon) ;
+    msl:units = "hPa" ;
+    msl:standard_name = "air_pressure_at_sea_level" ;
+    msl:long_name = "Mean sea level pressure" ;
+data:
+  time = 0, 6, 12 ;
+  lat = 60, 61, 62, 63, 64, 65 ;
+  lon = 20, 21, 22, 23, 24, 25, 26, 27 ;
+  t2m = %s ;
+  msl = %s ;
+}
+""" % (", ".join(vals), ", ".join(vals2)))
+PY
+ncgen -k classic -o netcdf_record.nc netcdf_record.cdl

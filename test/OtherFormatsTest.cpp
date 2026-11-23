@@ -38,6 +38,7 @@ namespace
 const std::string NETCDF = "synthetic/netcdf_latlon.nc";
 const std::string NETCDF_PACKED = "synthetic/netcdf_packed.nc";
 const std::string NETCDF_LEVELS = "synthetic/netcdf_levels.nc";
+const std::string NETCDF_RECORD = "synthetic/netcdf_record.nc";
 const std::string QUERYDATA_PS = testData("ecpinta/200808041930_ecmwf_eurooppa_pinta.sqd");
 const std::string QUERYDATA_LATLON = testData("eclocal/ecmwf.sqd");
 
@@ -354,5 +355,50 @@ BOOST_AUTO_TEST_CASE(netcdf_levels)
             }
           }
         }
+      });
+}
+
+// Record variables (an unlimited time dimension): the records of t2m and msl alternate in the
+// file after the time value of the record
+
+BOOST_AUTO_TEST_CASE(netcdf_record_variables)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF_RECORD);
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 6U);
+
+        const char *times[] = {"20260101T000000", "20260101T060000", "20260101T120000"};
+        uint counts[2] = {0, 0};
+        for (uint idx = 0; idx < 6; idx++)
+        {
+          GRID::Message *m = gf.getMessageByIndex(idx);
+          const bool pressure = (m->getGridValueByGridPoint(0, 0) > 500);
+          const uint t = counts[pressure]++;
+          BOOST_TEST_REQUIRE(t < 3U);
+          BOOST_TEST_CONTEXT("message " << idx << " time step " << t)
+          {
+            BOOST_TEST(m->getForecastTime() == times[t]);
+            T::ParamValue_vec values;
+            m->getGridValueVector(values);
+            BOOST_TEST_REQUIRE(values.size() == 48U);
+            std::size_t bad = 0;
+            for (uint j = 0; j < 6; j++)
+            {
+              for (uint i = 0; i < 8; i++)
+              {
+                const double expected = (pressure ? 1000 + 10 * t + j + 0.1 * i
+                                                  : 270 + 5 * t + 1.5 * j + 0.25 * i);
+                if (std::fabs(values[j * 8 + i] - expected) > 1e-3)
+                  bad++;
+              }
+            }
+            BOOST_TEST(bad == 0U, bad << " values are wrong, the first value is " << values[0]);
+          }
+        }
+        BOOST_TEST(counts[0] == 3U);
+        BOOST_TEST(counts[1] == 3U);
       });
 }
