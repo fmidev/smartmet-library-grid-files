@@ -1012,7 +1012,7 @@ bool Message::getGridLatLonCoordinatesByGridPosition(double grid_i,double grid_j
     if (!mGeometryDef)
       return false;
 
-    return mGeometryDef->getGridOriginalCoordinatesByGridPosition(grid_i,grid_j,lat,lon);
+    return mGeometryDef->getGridLatLonCoordinatesByGridPosition(grid_i,grid_j,lat,lon);
   }
   catch (...)
   {

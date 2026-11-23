@@ -250,3 +250,23 @@ BOOST_AUTO_TEST_CASE(netcdf_geometry_string)
         BOOST_TEST(!m->getGridGeometryString().empty());
       });
 }
+
+// A fractional grid position gives latlon coordinates, not the coordinates of the projection
+
+BOOST_AUTO_TEST_CASE(netcdf_latlon_coordinates_by_grid_position)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF);
+        GRID::Message *m = gf.getMessageByIndex(0);
+
+        // Latitude 60+j and longitude 20+i
+        double lat = 0;
+        double lon = 0;
+        BOOST_TEST_REQUIRE(m->getGridLatLonCoordinatesByGridPosition(3.5, 2.25, lat, lon));
+        BOOST_TEST(std::fabs(lat - 62.25) < 1e-6, "latitude is " << lat);
+        BOOST_TEST(std::fabs(lon - 23.5) < 1e-6, "longitude is " << lon);
+      });
+}
