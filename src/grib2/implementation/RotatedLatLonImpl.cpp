@@ -924,6 +924,19 @@ std::string RotatedLatLonImpl::getProj4()
 {
   try
   {
+    // The string is not set by initSpatialReference() when the spatial reference
+    // was found from the cache.
+    if (mProj4.empty()  &&  mSpatialReference)
+    {
+      char *out = nullptr;
+      mSpatialReference->exportToProj4(&out);
+      if (out != nullptr)
+      {
+        mProj4 = out;
+        CPLFree(out);
+      }
+    }
+
     return mProj4;
   }
   catch (...)

@@ -347,6 +347,10 @@ BOOST_DATA_TEST_CASE(copy, bdata::make(fixtureNames()), name)
         if (name.find("reduced_gg") != std::string::npos)
           return;
 
+        // Also when the spatial reference comes from the cache of the grid geometries
+        BOOST_TEST(duplicate->getProj4() == msg->getProj4());
+        BOOST_TEST(!duplicate->getProj4().empty());
+
         const auto d = msg->getGridDimensions();
         std::size_t bad = 0;
         for (uint j = 0; j < d.ny(); j++)
