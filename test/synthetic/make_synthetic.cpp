@@ -304,6 +304,17 @@ std::vector<Case> cases()
                      latlon(36, 19, 90.0, 0.0, -90.0, 350.0),
                  "grid_simple"});
 
+  // The increments are not given: they follow from the first and the last grid point
+  const std::vector<Key> noIncrements = {{"ijDirectionIncrementGiven", 0L},
+                                         {"iDirectionIncrement", 0xFFFFFFFFL},
+                                         {"jDirectionIncrement", 0xFFFFFFFFL}};
+  ret.push_back({"grib2_regular_ll_increments_not_given", "regular_ll_sfc_grib2",
+                 T2_GRIB2 + ll_jpos + ll + noIncrements, "grid_simple"});
+  ret.push_back({"grib2_regular_ll_global_increments_not_given", "regular_ll_sfc_grib2",
+                 T2_GRIB2 + std::vector<Key>{{"jScansPositively", 0L}} +
+                     latlon(36, 19, 90.0, 0.0, -90.0, 350.0) + noIncrements,
+                 "grid_simple"});
+
   // ---- GRIB2 rotated latlon ----
   ret.push_back({"grib2_rotated_ll", "rotated_ll_sfc_grib2",
                  T2_GRIB2 + ll_jpos + latlon(16, 12, -10.0, -8.0, 1.0, 7.0) +

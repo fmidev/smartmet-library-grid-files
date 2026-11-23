@@ -113,13 +113,18 @@ void LatLonImpl::init() const
       if ((flags & 0x20) == 0  && mLatLon.getGrid()->getLongitudeOfLastGridPoint())
       {
         // i direction increment not given
-        dx = (mEndX-mStartX)/mNi;
+        double endX = mEndX;
+        if (endX < mStartX)
+          endX += 360;
+        if (mNi > 1)
+          dx = (endX-mStartX)/(mNi-1);
       }
 
       if ((flags & 0x10) == 0 && mLatLon.getGrid()->getLatitudeOfLastGridPoint())
       {
-        // j direction increment not given
-        dy = (mEndY-mStartY)/mNj;
+        // j direction increment not given. The sign comes from the scanning mode below.
+        if (mNj > 1)
+          dy = std::fabs(mEndY-mStartY)/(mNj-1);
       }
     }
 
