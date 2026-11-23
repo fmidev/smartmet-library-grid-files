@@ -797,7 +797,7 @@ time_t utcTimeToTimeT(const char *utcTime)
     /* Seconds (0-60) */
     tt.tm_isdst = -1; /* Daylight saving time */
 
-    return mktime_tz(&tt, "");
+    return mktime_tz(&tt, "UTC");
   }
   catch (...)
   {
@@ -843,7 +843,7 @@ time_t utcTimeToTimeT(int year,int month,int day,int hour,int minute,int second)
     tt.tm_sec = second;
     tt.tm_isdst = -1;
 
-    return mktime_tz(&tt, "");
+    return mktime_tz(&tt, "UTC");
   }
   catch (...)
   {
