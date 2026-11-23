@@ -100,11 +100,17 @@ class Topography
       if (lon >= 180)
         lon = lon - 360;
 
-      if (lat >= 90)
-        lat = lat - 90;
-
       int x = C_INT(round((lon+180)*mLandSeaMask_dx));
       int y = C_INT(round((lat+90)*mLandSeaMask_dy));
+
+      // The last half pixel before 180E belongs to the first column, and
+      // the last half pixel before the North Pole to the last row.
+
+      if (x >= C_INT(mLandSeaMask_width))
+        x = x - C_INT(mLandSeaMask_width);
+
+      if (y >= C_INT(mLandSeaMask_height))
+        y = C_INT(mLandSeaMask_height) - 1;
 
       uint pos = y*mLandSeaMask_width + x;
 
