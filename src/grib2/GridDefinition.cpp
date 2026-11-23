@@ -2465,6 +2465,25 @@ void GridDefinition::setEarthSemiMinor(double value)
 
 
 
+namespace
+{
+/*! \brief Returns the value given with a GRIB2 scale factor: scaledValue * 10^(-scaleFactor).
+    A missing scale factor or scaled value gives zero. */
+
+template <typename ScaleFactor,typename ScaledValue>
+double scaledEarthValue(const ScaleFactor& scaleFactor,const ScaledValue& scaledValue)
+{
+  if (!scaleFactor  ||  !scaledValue)
+    return 0;
+
+  return C_DOUBLE(*scaledValue) * pow(10.0,-C_DOUBLE(*scaleFactor));
+}
+}  // namespace
+
+
+
+
+
 /*! \brief The method returns the Earth major axis based on the given Earth shape settings. */
 
 double GridDefinition::getMajorAxis(EarthShapeSettings& earthSettings)
@@ -2482,47 +2501,33 @@ double GridDefinition::getMajorAxis(EarthShapeSettings& earthSettings)
     if (!shape)
       return defaultValue;
 
-    double radius_sf = pow(10.0,*earthSettings.getScaleFactorOfRadiusOfSphericalEarth());
-    double radius_v = *earthSettings.getScaledValueOfRadiusOfSphericalEarth();
-
-    //if (radius_sf == 0)
-    //  radius_sf = 1;
-
-    double major_sf = pow(10.0,*earthSettings.getScaleFactorOfEarthMajorAxis());
-    double major_v = (*earthSettings.getScaledValueOfEarthMajorAxis());
-
-    //if (major_sf == 0)
-    //  major_sf = 1;
+    double radius = scaledEarthValue(earthSettings.getScaleFactorOfRadiusOfSphericalEarth(),earthSettings.getScaledValueOfRadiusOfSphericalEarth());
+    double major = scaledEarthValue(earthSettings.getScaleFactorOfEarthMajorAxis(),earthSettings.getScaledValueOfEarthMajorAxis());
 
     switch (*shape)
     {
       case 0: // Earth assumed spherical with radius = 6,367,470.0 m
-        value = 6367470;
-        break;
+        return 6367470;
 
       case 1: // Earth assumed spherical with radius specified by data producer
-        value = radius_sf * radius_v;
+        value = radius;
         break;
 
       case 2: // Earth assumed oblate spheroid with size as determined by IAU in 1965 (major axis = 6,378,160.0 m, minor axis = 6,356,775.0 m, f = 1/297.0)
-        value = 6378160;
-        break;
+        return 6378160;
 
-      case 3: // Earth assumed oblate spheroid with major and minor axes specified by data producer
-        value = major_sf * major_v;
+      case 3: // Earth assumed oblate spheroid with major and minor axes specified by data producer (in km)
+        value = major * 1000;
         break;
 
       case 4: // Earth assumed oblate spheroid as defined in IAG-GRS80 model (major axis = 6,378,137.0 m, minor axis = 6,356,752.314 m, f = 1/298.257222101)
-        value = 6378137;
-        break;
+        return 6378137;
 
       case 5: // Earth assumed represented by WGS84 (as used by ICAO since 1998)
-        value = 6378137;
-        break;
+        return 6378137;
 
       case 6: // Earth assumed spherical with radius of 6,371,229.0 m
-        value = 6371229;
-        break;
+        return 6371229;
 
       case 7: // Earth assumed oblate spheroid with major and minor axes specified by the data
               // producer (in m). Model runners commonly store the model sphere here instead of
@@ -2531,11 +2536,11 @@ double GridDefinition::getMajorAxis(EarthShapeSettings& earthSettings)
         return 6378137.0;
 
       default:
-        value = 6371229;
-        break;
+        return 6371229;
     }
 
-    if (std::abs(value-defaultValue) < 10000)
+    // A size given by the data producer is used only if it is plausible
+    if (std::abs(value-6371229) < 30000)
       return value;
 
     return defaultValue;
@@ -2566,8 +2571,7 @@ double GridDefinition::getMinorAxis(EarthShapeSettings& earthSettings)
     if (!shape)
       return 0;
 
-    double radius_sf = pow(10,*earthSettings.getScaleFactorOfRadiusOfSphericalEarth());
-    double radius_v = *earthSettings.getScaledValueOfRadiusOfSphericalEarth();
+    double radius = scaledEarthValue(earthSettings.getScaleFactorOfRadiusOfSphericalEarth(),earthSettings.getScaledValueOfRadiusOfSphericalEarth());
 
     //if (radius_sf == 0)
     //  radius_sf = 1;
@@ -2578,8 +2582,7 @@ double GridDefinition::getMinorAxis(EarthShapeSettings& earthSettings)
     if (major_sf == 0)
       major_sf = 1;
 */
-    double minor_sf = pow(10,*earthSettings.getScaleFactorOfEarthMinorAxis());
-    double minor_v = (*earthSettings.getScaledValueOfEarthMinorAxis());
+    double minor = scaledEarthValue(earthSettings.getScaleFactorOfEarthMinorAxis(),earthSettings.getScaledValueOfEarthMinorAxis());
 
     //if (minor_sf == 0)
     //  minor_sf = 1;
@@ -2591,15 +2594,15 @@ double GridDefinition::getMinorAxis(EarthShapeSettings& earthSettings)
         break;
 
       case 1: // Earth assumed spherical with radius specified by data producer
-        value = radius_sf * radius_v;
+        value = radius;
         break;
 
       case 2: // Earth assumed oblate spheroid with size as determined by IAU in 1965 (major axis = 6,378,160.0 m, minor axis = 6,356,775.0 m, f = 1/297.0)
         value = 6356775;
         break;
 
-      case 3: // Earth assumed oblate spheroid with major and minor axes specified by data producer
-        value = minor_sf * minor_v;
+      case 3: // Earth assumed oblate spheroid with major and minor axes specified by data producer (in km)
+        value = minor * 1000;
         break;
 
       case 4: // Earth assumed oblate spheroid as defined in IAG-GRS80 model (major axis = 6,378,137.0 m, minor axis = 6,356,752.314 m, f = 1/298.257222101)
@@ -2661,14 +2664,12 @@ double GridDefinition::getFlattening(EarthShapeSettings& earthSettings)
     if (radius_sf == 0)
       radius_sf = 1;
 */
-    double major_sf = pow(10,*earthSettings.getScaleFactorOfEarthMajorAxis());
-    double major_v = (*earthSettings.getScaledValueOfEarthMajorAxis());
+    double major = scaledEarthValue(earthSettings.getScaleFactorOfEarthMajorAxis(),earthSettings.getScaledValueOfEarthMajorAxis());
 
     //if (major_sf == 0)
     //  major_sf = 1;
 
-    double minor_sf = pow(10,*earthSettings.getScaleFactorOfEarthMinorAxis());
-    double minor_v = (*earthSettings.getScaledValueOfEarthMinorAxis());
+    double minor = scaledEarthValue(earthSettings.getScaleFactorOfEarthMinorAxis(),earthSettings.getScaledValueOfEarthMinorAxis());
 
     //if (minor_sf == 0)
     //  minor_sf = 1;
@@ -2689,8 +2690,8 @@ double GridDefinition::getFlattening(EarthShapeSettings& earthSettings)
         break;
 
       case 3: // Earth assumed oblate spheroid with major and minor axes specified by data producer
-        if (minor_v > 0 &&  major_v > 0)
-          value = ((major_sf * major_v) - (minor_sf * minor_v)) / (major_sf * major_v);
+        if (minor > 0 &&  major > 0)
+          value = (major - minor) / major;
         else
           value = 0;
         break;

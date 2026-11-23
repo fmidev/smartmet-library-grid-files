@@ -352,6 +352,43 @@ std::vector<Case> cases()
                      T2_GRIB2,
                  "grid_simple"});
 
+  // Similar grids on the WGS84 ellipsoid, and on a sphere whose radius is given with a scale
+  // factor. The grids differ, since grid-files caches the spatial reference by the grid geometry.
+  const std::vector<Key> lambert = {{"gridDefinitionTemplateNumber", 30L},
+                                    {"Nx", 14L},
+                                    {"Ny", 10L},
+                                    {"latitudeOfFirstGridPointInDegrees", 55.0},
+                                    {"longitudeOfFirstGridPointInDegrees", 10.0},
+                                    {"LaDInDegrees", 63.3},
+                                    {"LoVInDegrees", 15.0},
+                                    {"Latin1InDegrees", 63.3},
+                                    {"Latin2InDegrees", 63.3},
+                                    {"DxInMetres", 50000.0},
+                                    {"DyInMetres", 50000.0},
+                                    {"jScansPositively", 1L}};
+  ret.push_back({"grib2_lambert_wgs84", "GRIB2",
+                 lambert + std::vector<Key>{{"shapeOfTheEarth", 5L},
+                                            {"longitudeOfFirstGridPointInDegrees", 11.0}} +
+                     T2_GRIB2,
+                 "grid_simple"});
+  ret.push_back({"grib2_lambert_scaled_radius", "GRIB2",
+                 lambert + std::vector<Key>{{"shapeOfTheEarth", 1L},
+                                            {"longitudeOfFirstGridPointInDegrees", 12.0},
+                                            {"scaleFactorOfRadiusOfSphericalEarth", 2L},
+                                            {"scaledValueOfRadiusOfSphericalEarth", 637122900L}} +
+                     T2_GRIB2,
+                 "grid_simple"});
+  // Shape 3: the axes are given in kilometres
+  ret.push_back({"grib2_lambert_axes_in_km", "GRIB2",
+                 lambert + std::vector<Key>{{"shapeOfTheEarth", 3L},
+                                            {"longitudeOfFirstGridPointInDegrees", 9.0},
+                                            {"scaleFactorOfEarthMajorAxis", 3L},
+                                            {"scaledValueOfEarthMajorAxis", 6378137L},
+                                            {"scaleFactorOfEarthMinorAxis", 3L},
+                                            {"scaledValueOfEarthMinorAxis", 6356752L}} +
+                     T2_GRIB2,
+                 "grid_simple"});
+
   // ---- GRIB2 mercator (template 3.10) ----
   ret.push_back({"grib2_mercator", "GRIB2",
                  std::vector<Key>{{"gridDefinitionTemplateNumber", 10L},
