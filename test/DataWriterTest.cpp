@@ -4,6 +4,10 @@
 #include <boost/test/included/unit_test.hpp>
 #include <cstring>
 #include <string>
+#include <vector>
+#include "TestCommon.h"
+#include "../src/common/BitArrayReader.h"
+#include "../src/common/BitArrayWriter.h"
 #include "../src/common/GeneralFunctions.h"
 #include "../src/common/MemoryReader.h"
 #include "../src/common/MemoryWriter.h"
@@ -66,4 +70,36 @@ BOOST_AUTO_TEST_CASE(tostring_of_a_huge_double)
   const std::string str = toString(1e200);
   BOOST_CHECK_EQUAL(str.size(), 204U);
   BOOST_CHECK_EQUAL(str.substr(0, 3), "999");
+}
+
+// The last lines of a file, the last one first
+
+BOOST_AUTO_TEST_CASE(read_eof_lines_of_a_small_file)
+{
+  GridTest::TempFile file("first\nsecond\nthird\n", "eoflines");
+  std::vector<std::string> lines;
+  readEofLines(file.name().c_str(), 100, lines);
+
+  const std::vector<std::string> expected = {"third", "second", "first"};
+  BOOST_CHECK_EQUAL_COLLECTIONS(lines.begin(), lines.end(), expected.begin(), expected.end());
+}
+
+BOOST_AUTO_TEST_CASE(read_eof_lines_of_a_big_file)
+{
+  // Both short lines and lines longer than the 100 bytes per line the function expects
+  for (const std::string &padding : {std::string(), std::string(700, 'x')})
+  {
+    std::string contents;
+    for (int i = 0; i < 3000; i++)
+      contents += "line " + std::to_string(i) + padding + "\n";
+    GridTest::TempFile file(contents, "eoflines");
+
+    std::vector<std::string> lines;
+    readEofLines(file.name().c_str(), 10, lines);
+
+    std::vector<std::string> expected;
+    for (int i = 2999; i > 2989; i--)
+      expected.push_back("line " + std::to_string(i) + padding);
+    BOOST_CHECK_EQUAL_COLLECTIONS(lines.begin(), lines.end(), expected.begin(), expected.end());
+  }
 }

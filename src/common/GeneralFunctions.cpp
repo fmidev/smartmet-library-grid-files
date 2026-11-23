@@ -3281,24 +3281,48 @@ void readEofLines(const char *filename,uint numberOfLines,std::vector<std::strin
 
     std::vector<std::string> tmpLines;
 
-    std::size_t s = numberOfLines * 100;
+    // Reading from the end of the file, assuming first 100 bytes per line. A bigger
+    // part is read if it does not contain enough lines.
 
-    std::size_t startPos = 0;
-
-    if (s > fSize)
-      startPos = fSize - s;
+    std::size_t s = C_UINT64(numberOfLines) * 100;
 
     char st[10000];
-    if (fseek(file,startPos,SEEK_SET) != 0)
-      throw Fmi::Exception(BCP, "Failed to seek in the file");
-
-    while (fgets(st,10000,file) != nullptr)
+    while (true)
     {
-      char *p = strstr(st,"\n");
-      if (p)
-        *p ='\0';
+      std::size_t startPos = 0;
+      if (fSize > s)
+        startPos = fSize - s;
 
-      tmpLines.emplace_back(st);
+      if (fseek(file,startPos,SEEK_SET) != 0)
+      {
+        (void)fclose(file);
+        throw Fmi::Exception(BCP, "Failed to seek in the file");
+      }
+
+      tmpLines.clear();
+      bool first = true;
+      while (fgets(st,10000,file) != nullptr)
+      {
+        // The first line is most likely incomplete if we did not start from the beginning
+        if (first  &&  startPos > 0)
+        {
+          first = false;
+          if (strstr(st,"\n") == nullptr)
+            first = true;   // The line continues
+          continue;
+        }
+
+        char *p = strstr(st,"\n");
+        if (p)
+          *p ='\0';
+
+        tmpLines.emplace_back(st);
+      }
+
+      if (startPos == 0  ||  tmpLines.size() >= numberOfLines)
+        break;
+
+      s = s * 2;
     }
     (void)fclose(file);
 
