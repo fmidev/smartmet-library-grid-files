@@ -2920,7 +2920,7 @@ T::ParamValue modifyValue(T::ParamValue value,uint modificationOperation,const d
       return Fmi::floor(value);
 
     case Operation::CEIL:
-      return (Fmi::floor(value) + 1.0);
+      return ceil(value);
 
     case Operation::K2C:
       return (value - 273.15);
@@ -2985,8 +2985,8 @@ T::ParamValue Message::getGridValueByGridPoint(uint grid_i,uint grid_j,uint modi
   {
     auto value = getGridValueByGridPoint(grid_i,grid_j);
 
-    uint sz = modificationParameters.size();
-    if (value == ParamValueMissing || sz == 0)
+    // Operations like K2C do not have parameters
+    if (value == ParamValueMissing)
       return value;
 
     switch (modificationOperation)
@@ -3157,7 +3157,8 @@ void applyConstantOperation(T::ParamValue_vec& values,const double_vec& modifica
     uint vsz = values.size();
     for (uint v=0; v<vsz; v++)
     {
-      values[v] = op(values[v],val);
+      if (values[v] != ParamValueMissing)
+        values[v] = op(values[v],val);
     }
   }
 }
@@ -3174,7 +3175,8 @@ void applyValueOperation(T::ParamValue_vec& values,Func op)
   uint vsz = values.size();
   for (uint v=0; v<vsz; v++)
   {
-    values[v] = op(values[v]);
+    if (values[v] != ParamValueMissing)
+      values[v] = op(values[v]);
   }
 }
 }  // namespace
@@ -3193,9 +3195,7 @@ void Message::modifyGridValueVector(uint modificationOperation,double_vec& modif
     if (vsz == 0)
       return;
 
-    uint sz = modificationParameters.size();
-    if (sz == 0)
-      return;
+    // Operations like K2C do not have parameters
 
     switch (modificationOperation)
     {
@@ -3255,7 +3255,7 @@ void Message::modifyGridValueVector(uint modificationOperation,double_vec& modif
         return;
 
       case Operation::CEIL:
-        applyValueOperation(values,[](T::ParamValue a) { return Fmi::floor(a) + 1.0; });
+        applyValueOperation(values,[](T::ParamValue a) { return ceil(a); });
         return;
 
       case Operation::K2C:

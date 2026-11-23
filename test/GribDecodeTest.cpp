@@ -597,3 +597,83 @@ BOOST_DATA_TEST_CASE(point_outside_latlon_grid,
         BOOST_TEST(!msg->getGridPointByOriginalCoordinates(30.0, 80.0, i, j));
       });
 }
+
+// Value modification operations: operations without parameters work without parameters, missing
+// values stay missing and whole numbers are their own ceiling
+
+BOOST_AUTO_TEST_CASE(value_modification_operations)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib1_regular_ll_bitmap.grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        T::ParamValue_vec raw;
+        msg->getGridValueVector(raw);
+        const auto columns = msg->getGridColumnCount();
+        BOOST_TEST_REQUIRE(raw.size() == 192U);
+        BOOST_TEST_REQUIRE(raw[0] == ParamValueMissing);
+        BOOST_TEST_REQUIRE(raw[1] != ParamValueMissing);
+
+        double_vec none;
+        double_vec ten = {10};
+
+        struct Case
+        {
+          const char *name;
+          uint operation;
+          double_vec *parameters;
+          double (*expected)(double);
+        };
+        const Case cases[] = {
+            {"K2C", GRID::Operation::K2C, &none, [](double v) { return v - 273.15; }},
+            {"NEG", GRID::Operation::NEG, &none, [](double v) { return -v; }},
+            {"ABS", GRID::Operation::ABS, &none, [](double v) { return std::fabs(v); }},
+            {"FLOOR", GRID::Operation::FLOOR, &none, [](double v) { return std::floor(v); }},
+            {"ADD", GRID::Operation::ADD, &ten, [](double v) { return v + 10; }},
+            {"MUL", GRID::Operation::MUL, &ten, [](double v) { return v * 10; }}};
+
+        for (const auto &c : cases)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVector(c.operation, *c.parameters, values);
+          BOOST_TEST_REQUIRE(values.size() == raw.size());
+          std::size_t bad = 0;
+          for (std::size_t k = 0; k < raw.size(); k++)
+          {
+            const auto single =
+                msg->getGridValueByGridPoint(k % columns, k / columns, c.operation, *c.parameters);
+            if (raw[k] == ParamValueMissing)
+            {
+              if (values[k] != ParamValueMissing || single != ParamValueMissing)
+                bad++;
+            }
+            else if (std::fabs(values[k] - c.expected(raw[k])) > 1e-3 ||
+                     std::fabs(single - c.expected(raw[k])) > 1e-3)
+              bad++;
+          }
+          BOOST_TEST(bad == 0U, c.name << ": " << bad << " values are wrong");
+        }
+
+        // The NetCDF fixture has whole numbers: the first value is 270
+        GRID::GridFile gf2;
+        gf2.read(DIR + "/netcdf_latlon.nc");
+        auto *msg2 = gf2.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg2 != nullptr);
+        T::ParamValue_vec raw2;
+        T::ParamValue_vec ceiling;
+        msg2->getGridValueVector(raw2);
+        msg2->getGridValueVector(GRID::Operation::CEIL, none, ceiling);
+        BOOST_TEST_REQUIRE(raw2.size() == 48U);
+        BOOST_TEST(raw2[0] == 270);
+        for (auto &value : raw2)
+          value = std::ceil(value);
+        BOOST_TEST(ceiling == raw2, boost::test_tools::per_element());
+        BOOST_TEST(msg2->getGridValueByGridPoint(0, 0, GRID::Operation::CEIL, none) == 270);
+      });
+}
