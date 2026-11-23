@@ -427,7 +427,7 @@ bool RotatedLatLonImpl::getGridLatLonCoordinatesByGridPoint(uint grid_i,uint gri
         \return        The method return true if the latlon values were successfully returned.
 */
 
-bool RotatedLatLonImpl::getGridLatLonCoordinatesByGridPosition(double grid_i,double grid_j,double& /*lat*/,double& /*lon*/) const
+bool RotatedLatLonImpl::getGridLatLonCoordinatesByGridPosition(double grid_i,double grid_j,double& lat,double& lon) const
 {
   try
   {
@@ -443,8 +443,8 @@ bool RotatedLatLonImpl::getGridLatLonCoordinatesByGridPosition(double grid_i,dou
     double rotated_lat = mStartY + grid_j * mDy;
     double rotated_lon = mStartX + grid_i * mDx;
 
-    double lat = rotated_lat;
-    double lon = rotated_lon;
+    lat = rotated_lat;
+    lon = rotated_lon;
 
     return convert(mSpatialReference,latlonSpatialReference,1,&lon,&lat);
   }

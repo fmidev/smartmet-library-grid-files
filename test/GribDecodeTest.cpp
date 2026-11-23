@@ -390,6 +390,44 @@ BOOST_DATA_TEST_CASE(copy, bdata::make(fixtureNames()), name)
       });
 }
 
+// The coordinates of a grid position (a grid point given with decimals) of a rotated grid
+
+BOOST_DATA_TEST_CASE(rotated_grid_position,
+                     bdata::make({"grib1_rotated_ll", "grib2_rotated_ll"}),
+                     name)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        const auto d = msg->getGridDimensions();
+        for (uint j = 0; j < d.ny(); j += d.ny() - 1)
+        {
+          for (uint i = 0; i < d.nx(); i += d.nx() - 1)
+          {
+            double lat = 0;
+            double lon = 0;
+            double lat2 = 0;
+            double lon2 = 0;
+            BOOST_TEST_REQUIRE(msg->getGridLatLonCoordinatesByGridPoint(i, j, lat, lon));
+            BOOST_TEST_REQUIRE(msg->getGridLatLonCoordinatesByGridPosition(i, j, lat2, lon2));
+            BOOST_TEST(std::fabs(lat - lat2) < 1e-9,
+                       "grid position " << i << "," << j << ": latitude " << lat2 << ", expected "
+                                        << lat);
+            BOOST_TEST(lonDiff(lon, lon2) < 1e-9,
+                       "grid position " << i << "," << j << ": longitude " << lon2
+                                        << ", expected " << lon);
+          }
+        }
+      });
+}
+
 // GRIB1 product definition section: octets 22-23 and octet 24 are separate fields
 
 BOOST_AUTO_TEST_CASE(grib1_number_included_in_average)
