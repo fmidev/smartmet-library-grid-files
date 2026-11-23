@@ -387,9 +387,6 @@ void TransverseMercatorImpl::initSpatialReference()
       if (!dfCenterLong)
         throw Fmi::Exception(BCP, "The 'longitudeOfReferencePoint' value is missing!");
 
-      // auto dfScale = mScaleFactorAtReferencePoint;
-
-
       auto dfFalseEasting = mXR;
       if (!dfFalseEasting)
         throw Fmi::Exception(BCP, "The 'xR' value is missing!");
@@ -419,8 +416,12 @@ void TransverseMercatorImpl::initSpatialReference()
       double centerLon = C_DOUBLE(*dfCenterLong) / 1000000;
       double falseEasting = C_DOUBLE(*dfFalseEasting) / 100;
       double falseNorthing = C_DOUBLE(*dfFalseNorthing) / 100;
-      //double scale = C_DOUBLE(dfScale);
-      double scale = 0.9996;
+
+      // The scale factor is a four byte float: 0.9996 is 0.99959999 as a double. A grid without
+      // the scale factor is taken to be an UTM grid as before.
+      double scale = round(C_DOUBLE(mScaleFactorAtReferencePoint) * 1e7) / 1e7;
+      if (scale <= 0)
+        scale = 0.9996;
 
       mSpatialReference->SetTM(centerLat, centerLon, scale, falseEasting,
                               falseNorthing);

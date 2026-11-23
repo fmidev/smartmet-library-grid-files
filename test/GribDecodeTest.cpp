@@ -572,6 +572,77 @@ BOOST_DATA_TEST_CASE(reduced_gaussian_proj4,
       });
 }
 
+// Transverse Mercator (GRIB2 template 3.12). ecCodes has no coordinates for the grid type, so
+// the fixture has no reference file. The expected corners are from PROJ:
+//
+//   echo 200000 6600000 | proj -I -f %.7f +proj=tmerc +lat_0=0 +lon_0=27 +k=1 +x_0=500000 +ellps=WGS84
+//
+// The scale factor at the central meridian is one (Gauss-Krueger) and not 0.9996 as in UTM,
+// which would move the corners 2.6 - 2.8 km to the north.
+
+BOOST_AUTO_TEST_CASE(transverse_mercator)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib2_transverse_mercator.grib");
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 1U);
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        BOOST_TEST(msg->getGridProjection() == T::GridProjectionValue::TransverseMercator);
+        const auto d = msg->getGridDimensions();
+        BOOST_TEST_REQUIRE(d.nx() == 14U);
+        BOOST_TEST_REQUIRE(d.ny() == 10U);
+
+        T::ParamValue_vec values;
+        msg->getGridOriginalValueVector(values);
+        BOOST_TEST_REQUIRE(values.size() == 140U);
+        BOOST_TEST(std::fabs(values[0] - 250.0) < 1e-2);
+
+        struct Corner
+        {
+          uint i;
+          uint j;
+          double x;
+          double y;
+          double lat;
+          double lon;
+        };
+        const Corner corners[] = {{0, 0, 200000, 6600000, 59.4075989, 21.7141854},
+                                  {13, 0, 850000, 6600000, 59.3690750, 33.1612967},
+                                  {0, 9, 200000, 7050000, 63.4262700, 20.9852583},
+                                  {13, 9, 850000, 7050000, 63.3807813, 34.0088503}};
+
+        for (const auto &c : corners)
+        {
+          BOOST_TEST_CONTEXT("grid point " << c.i << "," << c.j)
+          {
+            double x = 0;
+            double y = 0;
+            BOOST_TEST(msg->getGridOriginalCoordinatesByGridPoint(c.i, c.j, x, y));
+            BOOST_TEST(std::fabs(x - c.x) < 1e-3, "x " << x);
+            BOOST_TEST(std::fabs(y - c.y) < 1e-3, "y " << y);
+
+            double lat = 0;
+            double lon = 0;
+            BOOST_TEST(msg->getGridLatLonCoordinatesByGridPoint(c.i, c.j, lat, lon));
+            BOOST_TEST(std::fabs(lat - c.lat) < 1e-5, "latitude " << lat << ", PROJ " << c.lat);
+            BOOST_TEST(lonDiff(lon, c.lon) < 1e-5, "longitude " << lon << ", PROJ " << c.lon);
+
+            double gi = -1;
+            double gj = -1;
+            BOOST_TEST(msg->getGridPointByLatLonCoordinatesNoCache(c.lat, c.lon, gi, gj));
+            BOOST_TEST(std::fabs(gi - c.i) < 1e-3, "column " << gi);
+            BOOST_TEST(std::fabs(gj - c.j) < 1e-3, "row " << gj);
+          }
+        }
+      });
+}
+
 // A point outside the grid in the j direction must not be accepted because of its i position
 
 BOOST_DATA_TEST_CASE(point_outside_latlon_grid,

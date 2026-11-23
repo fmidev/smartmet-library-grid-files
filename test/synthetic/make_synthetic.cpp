@@ -457,6 +457,29 @@ std::vector<Case> cases()
                      T2_GRIB2,
                  "grid_simple", 16, false, false});
 
+  // ---- GRIB2 transverse mercator (template 3.12) ----
+  // Gauss-Krueger like: WGS84, scale factor 1 at the central meridian 27E, false easting 500 km,
+  // 50 km grid. ecCodes has no coordinates for this grid type, GribDecodeTest has its own case.
+  ret.push_back({"grib2_transverse_mercator", "GRIB2",
+                 std::vector<Key>{{"gridDefinitionTemplateNumber", 12L},
+                                  {"shapeOfTheEarth", 5L},
+                                  {"Ni", 14L},
+                                  {"Nj", 10L},
+                                  {"latitudeOfReferencePointInDegrees", 0.0},
+                                  {"longitudeOfReferencePointInDegrees", 27.0},
+                                  {"scaleFactorAtReferencePoint", 1.0},
+                                  {"XR", 50000000L},
+                                  {"YR", 0L},
+                                  {"Di", 5000000L},
+                                  {"Dj", 5000000L},
+                                  {"X1", 20000000L},
+                                  {"Y1", 660000000L},
+                                  {"X2", 85000000L},
+                                  {"Y2", 705000000L},
+                                  {"jScansPositively", 1L}} +
+                     T2_GRIB2,
+                 "grid_simple", 16, false, false});
+
   // ---- GRIB2 Gaussian ----
   ret.push_back({"grib2_regular_gg", "regular_gg_sfc_grib2", T2_GRIB2 + regular_gg, "grid_simple"});
   ret.push_back({"grib2_reduced_gg", "reduced_gg_sfc_grib2", T2_GRIB2 + reduced_gg, "grid_simple"});
