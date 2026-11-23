@@ -42,3 +42,44 @@ data:
 """ % ", ".join(vals))
 PY
 ncgen -k classic -o netcdf_latlon.nc netcdf_latlon.cdl
+
+# ---- NetCDF classic with packed values and fractional time steps: q(time,lat,lon) on the same
+# ---- grid, time in days (0 and 0.25), packed value 1000*t + 100*j + 10*i ----
+python3 - <<'PY'
+nt, nlat, nlon = 2, 6, 8
+vals = []
+for t in range(nt):
+    for j in range(nlat):
+        for i in range(nlon):
+            vals.append("%d" % (1000 * t + 100 * j + 10 * i))
+with open("netcdf_packed.cdl", "w") as f:
+    f.write("""netcdf netcdf_packed {
+dimensions:
+  time = 2 ;
+  lat = 6 ;
+  lon = 8 ;
+variables:
+  double time(time) ;
+    time:units = "days since 2026-01-01 00:00:00" ;
+    time:standard_name = "time" ;
+  float lat(lat) ;
+    lat:units = "degrees_north" ;
+    lat:standard_name = "latitude" ;
+  float lon(lon) ;
+    lon:units = "degrees_east" ;
+    lon:standard_name = "longitude" ;
+  short q(time, lat, lon) ;
+    q:units = "kg kg-1" ;
+    q:standard_name = "specific_humidity" ;
+    q:long_name = "Specific humidity" ;
+    q:scale_factor = 2.5e-07 ;
+    q:add_offset = 0.005 ;
+data:
+  time = 0, 0.25 ;
+  lat = 60, 61, 62, 63, 64, 65 ;
+  lon = 20, 21, 22, 23, 24, 25, 26, 27 ;
+  q = %s ;
+}
+""" % ", ".join(vals))
+PY
+ncgen -k classic -o netcdf_packed.nc netcdf_packed.cdl

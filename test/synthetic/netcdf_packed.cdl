@@ -1,0 +1,27 @@
+netcdf netcdf_packed {
+dimensions:
+  time = 2 ;
+  lat = 6 ;
+  lon = 8 ;
+variables:
+  double time(time) ;
+    time:units = "days since 2026-01-01 00:00:00" ;
+    time:standard_name = "time" ;
+  float lat(lat) ;
+    lat:units = "degrees_north" ;
+    lat:standard_name = "latitude" ;
+  float lon(lon) ;
+    lon:units = "degrees_east" ;
+    lon:standard_name = "longitude" ;
+  short q(time, lat, lon) ;
+    q:units = "kg kg-1" ;
+    q:standard_name = "specific_humidity" ;
+    q:long_name = "Specific humidity" ;
+    q:scale_factor = 2.5e-07 ;
+    q:add_offset = 0.005 ;
+data:
+  time = 0, 0.25 ;
+  lat = 60, 61, 62, 63, 64, 65 ;
+  lon = 20, 21, 22, 23, 24, 25, 26, 27 ;
+  q = 0, 10, 20, 30, 40, 50, 60, 70, 100, 110, 120, 130, 140, 150, 160, 170, 200, 210, 220, 230, 240, 250, 260, 270, 300, 310, 320, 330, 340, 350, 360, 370, 400, 410, 420, 430, 440, 450, 460, 470, 500, 510, 520, 530, 540, 550, 560, 570, 1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1100, 1110, 1120, 1130, 1140, 1150, 1160, 1170, 1200, 1210, 1220, 1230, 1240, 1250, 1260, 1270, 1300, 1310, 1320, 1330, 1340, 1350, 1360, 1370, 1400, 1410, 1420, 1430, 1440, 1450, 1460, 1470, 1500, 1510, 1520, 1530, 1540, 1550, 1560, 1570 ;
+}

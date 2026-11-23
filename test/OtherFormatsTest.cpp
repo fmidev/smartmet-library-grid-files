@@ -36,6 +36,7 @@ namespace fs = std::filesystem;
 namespace
 {
 const std::string NETCDF = "synthetic/netcdf_latlon.nc";
+const std::string NETCDF_PACKED = "synthetic/netcdf_packed.nc";
 const std::string QUERYDATA_PS = testData("ecpinta/200808041930_ecmwf_eurooppa_pinta.sqd");
 const std::string QUERYDATA_LATLON = testData("eclocal/ecmwf.sqd");
 
@@ -268,5 +269,20 @@ BOOST_AUTO_TEST_CASE(netcdf_latlon_coordinates_by_grid_position)
         BOOST_TEST_REQUIRE(m->getGridLatLonCoordinatesByGridPosition(3.5, 2.25, lat, lon));
         BOOST_TEST(std::fabs(lat - 62.25) < 1e-6, "latitude is " << lat);
         BOOST_TEST(std::fabs(lon - 23.5) < 1e-6, "longitude is " << lon);
+      });
+}
+
+// Time steps given as fractions of the time unit ("days since ..." with the values 0 and 0.25)
+
+BOOST_AUTO_TEST_CASE(netcdf_fractional_time_steps)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF_PACKED);
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 2U);
+        BOOST_TEST(gf.getMessageByIndex(0)->getForecastTime() == "20260101T000000");
+        BOOST_TEST(gf.getMessageByIndex(1)->getForecastTime() == "20260101T060000");
       });
 }

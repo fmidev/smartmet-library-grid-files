@@ -1359,7 +1359,8 @@ void readTimeList(NetCdfFile& file,MemoryReader& memoryReader,const std::string&
       // The values come from the file, they must be convertible to time_t
       if (!std::isfinite(timeValue) || std::fabs(timeValue) > 1e12)
         throw Fmi::Exception(BCP,"Invalid NetCDF time value!");
-      time_t ttt = (time_t)timeValue*unitSize+(time_t)t*unitSize;
+      // The time value may be a fraction of the time unit (0.25 days)
+      time_t ttt = (time_t)std::llround(timeValue*C_DOUBLE(unitSize))+(time_t)t*unitSize;
       //printf("TimeT %ld %f %ld\n",ttt,*v,unitSize);
       time_t tt = getGregorianTimeT(year,month,day,hour,minute,second,ttt);
       timeList.push_back(tt);
