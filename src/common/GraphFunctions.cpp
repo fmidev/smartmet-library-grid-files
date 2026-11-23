@@ -395,16 +395,17 @@ void addScanlineSpans(std::vector<double> &nodeX, int nodes, int minX, int maxX,
 
 
 
-/*! \brief Converts the point keys into grid points. */
+/*! \brief Converts the point keys into grid points. The polygon edges are not clipped, so the points outside the grid are left out here. */
 
-void convertToGridPoints(const std::set<UInt64> &cList, std::vector<T::Point> &gridPoints)
+void convertToGridPoints(const std::set<UInt64> &cList, int gridWidth, int gridHeight, std::vector<T::Point> &gridPoints)
 {
   for (unsigned long it : cList)
   {
     int y = C_INT(it >> 32);
     int x = C_INT(it & 0xFFFFFFFF);
 
-    gridPoints.emplace_back(x, y);
+    if (x >= 0  &&  x < gridWidth  &&  y >= 0  &&  y < gridHeight)
+      gridPoints.emplace_back(x, y);
   }
 }
 }  // namespace
@@ -470,7 +471,7 @@ void getPointsInsidePolygon(int gridWidth, int gridHeight, T::Coordinate_vec &po
 
     // Converting the list to the actual PointList.
 
-    convertToGridPoints(cList, gridPoints);
+    convertToGridPoints(cList, gridWidth, gridHeight, gridPoints);
 
     gridPointsCache.insert(hash, gridPoints);
   }
@@ -552,7 +553,7 @@ void getPointsInsidePolygonPath(int gridWidth, int gridHeight, T::Polygon_vec &p
 
     // Converting the list to the actual PointList.
 
-    convertToGridPoints(cList, gridPoints);
+    convertToGridPoints(cList, gridWidth, gridHeight, gridPoints);
 
     gridPointsCache.insert(hash, gridPoints);
   }

@@ -12,6 +12,7 @@
 #include "../src/common/BitLine.h"
 #include "../src/common/DataFetcher_network.h"
 #include "../src/common/GeneralFunctions.h"
+#include "../src/common/Point.h"
 #include "../src/common/GraphFunctions.h"
 #include "../src/common/ImageFunctions.h"
 #include "../src/common/ImagePaint.h"
@@ -301,4 +302,21 @@ BOOST_AUTO_TEST_CASE(csv_file_without_a_final_newline)
   BOOST_REQUIRE_EQUAL(records[1].size(), 3U);
   BOOST_CHECK_EQUAL(records[0][2], "c");
   BOOST_CHECK_EQUAL(records[1][2], "f");
+}
+
+// A polygon reaching outside the grid gives only points of the grid
+
+BOOST_AUTO_TEST_CASE(points_inside_a_polygon_reaching_outside_the_grid)
+{
+  T::Coordinate_vec polygon = {{-5, 2}, {15, 2}, {15, 14}, {-5, 14}, {-5, 2}};
+  std::vector<T::Point> points;
+  getPointsInsidePolygon(10, 10, polygon, points);
+
+  // Rows 2..9 of all the ten columns
+  BOOST_CHECK_EQUAL(points.size(), 80U);
+  for (const auto& point : points)
+  {
+    BOOST_CHECK_MESSAGE(point.x() >= 0 && point.x() < 10 && point.y() >= 2 && point.y() < 10,
+                        "point " << point.x() << "," << point.y() << " is outside the grid");
+  }
 }
