@@ -57,3 +57,34 @@ BOOST_AUTO_TEST_CASE(streamlines_with_a_too_short_line_length)
     }
   }
 }
+
+// A point has the same header as the other geometries
+
+BOOST_AUTO_TEST_CASE(paint_wkb_point)
+{
+  uchar wkb[21] = {1, 1, 0, 0, 0};
+  const double x = 3;
+  const double y = 4;
+  memcpy(wkb + 5, &x, 8);
+  memcpy(wkb + 13, &y, 8);
+
+  ImagePaint paint(10, 10, 0, 1, 1, false, false);
+  paint.paintWkb(1, 1, 0, 0, wkb, 21);
+  BOOST_CHECK_EQUAL(paint.getPixel(3, 4), 1U);
+
+  // A multipoint with two points
+  uchar multi[51] = {1, 4, 0, 0, 0, 2, 0, 0, 0};
+  memcpy(multi + 9, wkb, 21);
+  memcpy(multi + 30, wkb, 21);
+  const double x2 = 6;
+  memcpy(multi + 35, &x2, 8);
+  ImagePaint paint2(10, 10, 0, 1, 1, false, false);
+  paint2.paintWkb(1, 1, 0, 0, multi, 51);
+  BOOST_CHECK_EQUAL(paint2.getPixel(3, 4), 1U);
+  BOOST_CHECK_EQUAL(paint2.getPixel(6, 4), 1U);
+
+  double minX = 0, minY = 0, maxX = 0, maxY = 0;
+  paint.countPaintWkbArea(wkb, 21, minX, minY, maxX, maxY);
+  BOOST_CHECK_EQUAL(minX, 3);
+  BOOST_CHECK_EQUAL(maxY, 4);
+}

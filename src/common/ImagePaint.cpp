@@ -911,6 +911,8 @@ void ImagePaint::paintWkb(double _mpx,double _mpy,double _dx,double _dy,MemoryRe
       switch (wkbType)
       {
         case 1:
+          // paintWkbPoint reads the header too (the points of a multipoint have their own headers)
+          _memoryReader.setReadPosition(_memoryReader.getReadPosition() - 5);
           paintWkbPoint(_mpx,_mpy,_dx,_dy,_memoryReader);
           break;
 
