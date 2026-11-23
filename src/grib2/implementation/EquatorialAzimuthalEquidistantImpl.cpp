@@ -198,12 +198,12 @@ void EquatorialAzimuthalEquidistantImpl::initSpatialReference()
 
       // ### Set the projection and the linear units for the projection.
 
-      *dfCenterLat /= 1000000;
-      *dfCenterLong /= 1000000;
+      double centerLat = C_DOUBLE(*dfCenterLat) / 1000000;
+      double centerLong = C_DOUBLE(*dfCenterLong) / 1000000;
       double dfFalseEasting = 0.0;
       double dfFalseNorthing = 0.0;
 
-      mSpatialReference->SetAE(*dfCenterLat,*dfCenterLong,dfFalseEasting,dfFalseNorthing);
+      mSpatialReference->SetAE(centerLat,centerLong,dfFalseEasting,dfFalseNorthing);
       mSpatialReference->SetTargetLinearUnits("PROJCS", SRS_UL_METER, 1.0);
       mSpatialReference->SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 

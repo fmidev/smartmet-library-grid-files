@@ -43,6 +43,7 @@ struct Case
   std::string packingType;   // empty = keep the sample packing
   long bitsPerValue = 16;
   bool bitmap = false;       // set every 7th value missing
+  bool reference = true;     // false = ecCodes has no coordinates for the grid, write no .ref
 };
 
 void check(int err, const std::string &what)
@@ -149,6 +150,13 @@ void generate(const Case &c, const std::string &dir)
   const std::string gribfile = dir + "/" + c.name + ".grib";
   check(codes_write_message(h, gribfile.c_str(), "w"), "write " + gribfile);
   codes_handle_delete(h);
+
+  if (!c.reference)
+  {
+    fmt::print("{:<36} {:>6} points, no reference\n", c.name, n);
+    fflush(stdout);
+    return;
+  }
 
   // Decode the written file back with ecCodes for the reference
 
@@ -419,6 +427,35 @@ std::vector<Case> cases()
                                   {"jScansPositively", 1L}} +
                      T2_GRIB2,
                  "grid_simple"});
+
+  // Projection centre with decimals (the British LAEA area)
+  ret.push_back({"grib2_lambert_azimuthal_equal_area_decimal_centre", "GRIB2",
+                 std::vector<Key>{{"gridDefinitionTemplateNumber", 140L},
+                                  {"numberOfPointsAlongXAxis", 14L},
+                                  {"numberOfPointsAlongYAxis", 10L},
+                                  {"latitudeOfFirstGridPointInDegrees", 50.0},
+                                  {"longitudeOfFirstGridPointInDegrees", -10.0},
+                                  {"standardParallelInDegrees", 54.9},
+                                  {"centralLongitudeInDegrees", -2.5},
+                                  {"xDirectionGridLengthInMillimetres", 100000000L},
+                                  {"yDirectionGridLengthInMillimetres", 100000000L},
+                                  {"jScansPositively", 1L}} +
+                     T2_GRIB2,
+                 "grid_simple"});
+
+  // ---- GRIB2 equatorial azimuthal equidistant (template 3.110) ----
+  // Neither ecCodes nor grid-files has coordinates for it, only the projection is tested
+  ret.push_back({"grib2_azimuthal_equidistant", "GRIB2",
+                 std::vector<Key>{{"gridDefinitionTemplateNumber", 110L},
+                                  {"numberOfPointsAlongXAxis", 14L},
+                                  {"numberOfPointsAlongYAxis", 10L},
+                                  {"latitudeOfTangencyPoint", 54900000L},
+                                  {"longitudeOfTangencyPoint", 27500000L},
+                                  {"Dx", 100000000L},
+                                  {"Dy", 100000000L},
+                                  {"jScansPositively", 1L}} +
+                     T2_GRIB2,
+                 "grid_simple", 16, false, false});
 
   // ---- GRIB2 Gaussian ----
   ret.push_back({"grib2_regular_gg", "regular_gg_sfc_grib2", T2_GRIB2 + regular_gg, "grid_simple"});
