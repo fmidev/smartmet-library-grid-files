@@ -174,3 +174,16 @@ BOOST_AUTO_TEST_CASE(compress_into_a_too_small_buffer)
   BOOST_CHECK_EQUAL(decompressData(compressed.data(), size, decompressed.data(), decompressedSize), 0);
   BOOST_CHECK_EQUAL(decompressedSize, 10000U);
 }
+
+// A streamline image with the maximum length zero must not divide by zero
+
+BOOST_AUTO_TEST_CASE(streamline_image_with_zero_maximum_length)
+{
+  const int width = 10;
+  const int height = 10;
+  std::vector<float> direction(width * height, 90);
+  std::vector<uint> image(width * height, 0);
+  getStreamlineImage(direction.data(), nullptr, image.data(), width, height, 5, 5, 2, 0, 0, 1,
+                     0x000000, 0xFFFFFF, 0);
+  BOOST_CHECK_EQUAL(image.size(), 100U);
+}

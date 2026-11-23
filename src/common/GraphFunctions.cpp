@@ -2198,7 +2198,7 @@ void getStreamlineImage(float *direction, const float *value, uint *image, int w
     yStep = std::max(yStep,1);
 
     float valueStep = 255.0 / (valueRangeEnd - valueRangeStart);
-    int colorStep = (endColor - startColor) / maxLength;
+    int colorStep = (endColor - startColor) / std::max(maxLength,1);
 
     int size = width * height;
     for (int t = 0; t < size; t++)
