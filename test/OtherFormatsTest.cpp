@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include "TestCommon.h"
+#include "../src/common/AttributeList.h"
 #include "../src/grid/GridFile.h"
 #include "../src/grid/Message.h"
 #include "../src/identification/GridDef.h"
@@ -400,5 +401,44 @@ BOOST_AUTO_TEST_CASE(netcdf_record_variables)
         }
         BOOST_TEST(counts[0] == 3U);
         BOOST_TEST(counts[1] == 3U);
+      });
+}
+
+// Contouring in the geometry of the data applies the value modification too: the values of the
+// first time step are 270...279.25, so with 100 added there is an isoline of 375 and none of 275
+
+BOOST_AUTO_TEST_CASE(netcdf_isolines_by_own_geometry_with_an_operation)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF);
+        GRID::Message *m = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(m->getGridGeometryId() == 9990001);
+
+        double_vec parameters = {100};
+        for (double value : {275.0, 375.0})
+        {
+          T::AttributeList attributes;
+          attributes.addAttribute("grid.geometryId", "9990001");
+          T::ParamValue_vec contourValues = {static_cast<T::ParamValue>(value)};
+          T::ByteData_vec contours;
+          m->getGridIsolinesByGeometry(contourValues, attributes, GRID::Operation::ADD, parameters, contours);
+          BOOST_TEST_REQUIRE(contours.size() == 1U);
+          // An isoline without lines has no bytes
+          BOOST_TEST(!contours[0].empty() == (value == 375.0),
+                     "isoline " << value << " has " << contours[0].size() << " bytes");
+
+          T::AttributeList attributes2;
+          attributes2.addAttribute("grid.geometryId", "9990001");
+          T::ParamValue_vec low = {static_cast<T::ParamValue>(value - 1)};
+          T::ParamValue_vec high = {static_cast<T::ParamValue>(value + 1)};
+          T::ByteData_vec bands;
+          m->getGridIsobandsByGeometry(low, high, attributes2, GRID::Operation::ADD, parameters, bands);
+          BOOST_TEST_REQUIRE(bands.size() == 1U);
+          BOOST_TEST(!bands[0].empty() == (value == 375.0),
+                     "isoband " << value << " has " << bands[0].size() << " bytes");
+        }
       });
 }

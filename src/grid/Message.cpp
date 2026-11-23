@@ -1067,7 +1067,7 @@ void Message::getGridIsobandsByGeometry(T::ParamValue_vec& contourLowValues,T::P
 
     if (geometryIdStr != nullptr  &&  getGridGeometryId() == toInt32(geometryIdStr))
     {
-      getGridIsobands(contourLowValues,contourHighValues,attributeList,contours);
+      getGridIsobands(contourLowValues,contourHighValues,attributeList,modificationOperation,modificationParameters,contours);
 
       T::Dimensions  d = getGridDimensions();
       attributeList.setAttribute("grid.width",Fmi::to_string(d.nx()));
@@ -1399,7 +1399,7 @@ void Message::getGridIsolinesByGeometry(T::ParamValue_vec& contourValues,T::Attr
 
     if (geometryIdStr != nullptr  &&  getGridGeometryId() == toInt32(geometryIdStr))
     {
-      getGridIsolines(contourValues,attributeList,contours);
+      getGridIsolines(contourValues,attributeList,modificationOperation,modificationParameters,contours);
       T::Dimensions  d = getGridDimensions();
       attributeList.setAttribute("grid.width",Fmi::to_string(d.nx()));
       attributeList.setAttribute("grid.height",Fmi::to_string(d.ny()));
@@ -1722,7 +1722,7 @@ void Message::getGridStreamlinesByGeometry(T::AttributeList& attributeList,uint 
 
     if (geometryIdStr != nullptr  &&  getGridGeometryId() == toInt32(geometryIdStr))
     {
-      getGridStreamlines(attributeList,streamlines);
+      getGridStreamlines(attributeList,modificationOperation,modificationParameters,streamlines);
       T::Dimensions  d = getGridDimensions();
       attributeList.setAttribute("grid.width",Fmi::to_string(d.nx()));
       attributeList.setAttribute("grid.height",Fmi::to_string(d.ny()));
