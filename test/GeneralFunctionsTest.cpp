@@ -265,3 +265,26 @@ BOOST_AUTO_TEST_CASE(bit_line_change_index_out_of_range)
   BOOST_CHECK_EQUAL(line.getChange(2), 7U);
   BOOST_CHECK_EQUAL(line.getChange(3), 0U);
 }
+
+// The reference time of NetCDF time units may end with a time zone
+
+BOOST_AUTO_TEST_CASE(netcdf_time_units_with_a_time_zone)
+{
+  for (const char* units : {"hours since 2024-01-02 03:04:05", "hours since 2024-01-02 03:04:05 UTC",
+                            "hours since 2024-01-02 03:04:05 +00:00"})
+  {
+    int year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+    time_t unitSize = 0;
+    parseNetCdfTime(units, year, month, day, hour, minute, second, unitSize);
+    BOOST_TEST_CONTEXT(units)
+    {
+      BOOST_CHECK_EQUAL(unitSize, 3600);
+      BOOST_CHECK_EQUAL(year, 2024);
+      BOOST_CHECK_EQUAL(month, 1);
+      BOOST_CHECK_EQUAL(day, 2);
+      BOOST_CHECK_EQUAL(hour, 3);
+      BOOST_CHECK_EQUAL(minute, 4);
+      BOOST_CHECK_EQUAL(second, 5);
+    }
+  }
+}

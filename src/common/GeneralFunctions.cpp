@@ -2028,7 +2028,8 @@ void parseNetCdfTime(const std::string& timeStr,int& year,int& month,int& day,in
     std::vector<std::string> partList;
     splitString(timeStr,' ',partList);
 
-    if (partList.size() == 3 || partList.size() == 4)
+    // The reference time may be followed by a time zone, which is expected to be UTC
+    if (partList.size() >= 3)
     {
       if (strncasecmp(partList[0].c_str(),"day",3) == 0)
         unitSize = 3600*24;
@@ -2050,7 +2051,7 @@ void parseNetCdfTime(const std::string& timeStr,int& year,int& month,int& day,in
         day = d[2];
       }
 
-      if (partList.size() == 4)
+      if (partList.size() >= 4)
       {
         std::vector<float> t;
         splitString(partList[3],':',t);
