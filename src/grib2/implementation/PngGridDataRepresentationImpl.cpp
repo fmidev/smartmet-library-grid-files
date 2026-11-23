@@ -222,6 +222,10 @@ void PngGridDataRepresentationImpl::decodeValues(Message *message,T::ParamValue_
     double bscale = grib_power(binary_scale_factor,2);
     double dscale = grib_power(-decimal_scale_factor,10);
 
+    // With a bitmap the image contains only the grid points the bitmap marks present
+    T::ParamValue_vec imageValues;
+    T::ParamValue_vec& values = (bitmap != nullptr  &&  bitmapSizeInBytes > 0 ? imageValues : decodedValues);
+
     size_t len = width*bits_per_value;
     for (uint j=0; j<height; j++)
     {
@@ -231,11 +235,24 @@ void PngGridDataRepresentationImpl::decodeValues(Message *message,T::ParamValue_
         unsigned int value = 0;
         dataReader.readBits(bits_per_value,value);
         double val = (((value*bscale) + reference_value) * dscale);
-        decodedValues.emplace_back(val);
+        values.emplace_back(val);
       }
     }
 
     png_destroy_read_struct(&png,&info,&theEnd);
+
+    if (bitmap != nullptr  &&  bitmapSizeInBytes > 0)
+    {
+      std::size_t pos = 0;
+      BitArrayReader bitmapReader(bitmap,bitmapSizeInBytes*8);
+      for (std::size_t i=0; i<numOfValues; i++)
+      {
+        if (bitmapReader.readBit()  &&  pos < imageValues.size())
+          decodedValues.emplace_back(imageValues[pos++]);
+        else
+          decodedValues.emplace_back(ParamValueMissing);
+      }
+    }
   }
   catch (...)
   {
