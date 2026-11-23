@@ -140,3 +140,16 @@ BOOST_AUTO_TEST_CASE(replace_all_when_the_new_text_contains_the_old_one)
   BOOST_CHECK_EQUAL(stringReplaceAll("aXXb", "X", "Y"), "aYYb");
   BOOST_CHECK_EQUAL(stringReplaceAll("abc", "", "Y"), "abc");
 }
+
+// The closest index is searched from vectors in ascending and in descending order
+
+BOOST_AUTO_TEST_CASE(closest_index_in_ascending_and_descending_vectors)
+{
+  FloatVec ascending = {1, 2, 3, 4, 5, 6, 7, 8};
+  FloatVec descending = {8, 7, 6, 5, 4, 3, 2, 1};
+  for (int i = 0; i < 8; i++)
+  {
+    BOOST_CHECK_EQUAL(getClosestIndex(ascending, ascending[i]), i);
+    BOOST_CHECK_EQUAL(getClosestIndex(descending, descending[i]), i);
+  }
+}

@@ -3980,7 +3980,7 @@ time_t getGregorianTimeT(int refYear, int refMonth, int refDay,int refHour, int 
 
 
 
-/*! \brief Returns the closest index in a descending float vector for the given value. */
+/*! \brief Returns the closest index in an ascending float vector for the given value. */
 
 int getClosestIndexPos(FloatVec& values,float value)
 {
@@ -4034,7 +4034,7 @@ int getClosestIndexPos(FloatVec& values,float value)
 
 
 
-/*! \brief Returns the closest index in an ascending float vector for the given value. */
+/*! \brief Returns the closest index in a descending float vector for the given value. */
 
 int getClosestIndexNeg(FloatVec& values,float value)
 {
@@ -4098,7 +4098,7 @@ int getClosestIndex(FloatVec& values,float value)
     if (values.empty())
       return 0;
 
-    if (values[0] >= values[values.size()-1])
+    if (values[0] <= values[values.size()-1])
       return getClosestIndexPos(values,value);
 
     return getClosestIndexNeg(values,value);
