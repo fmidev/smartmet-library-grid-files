@@ -137,7 +137,7 @@ void MemoryWriter::write_data(void *_data,UInt64 _size)
   try
   {
     auto *d = (uchar*)_data;
-    if ((mWritePosition + _size) >= mDataSize)
+    if ((mWritePosition + _size) > mDataSize)
       throw Fmi::Exception(BCP,"Trying to write data to outsize of the buffer!");
 
     for (UInt64 t=0; t< _size; t++)

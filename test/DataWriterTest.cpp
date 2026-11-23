@@ -137,3 +137,20 @@ BOOST_AUTO_TEST_CASE(grid_point_value_list_index_out_of_range)
   BOOST_TEST(list.getGridPointValueByIndex(0) != nullptr);
   BOOST_TEST(list.getGridPointValueByIndex(1) == nullptr);
 }
+
+// A buffer can be filled up to its last byte
+
+BOOST_AUTO_TEST_CASE(write_data_fills_the_buffer)
+{
+  uchar buffer[8] = {0};
+  uchar data[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+  MemoryWriter writer(buffer, 8, false);
+  writer.write_data(data, 8);
+  BOOST_CHECK_EQUAL_COLLECTIONS(buffer, buffer + 8, data, data + 8);
+  BOOST_CHECK_EQUAL(writer.getWritePosition(), 8U);
+
+  // One byte too much
+  MemoryWriter writer2(buffer, 8, false);
+  writer2.write_uint8(0);
+  BOOST_CHECK_THROW(writer2.write_data(data, 8), Fmi::Exception);
+}
