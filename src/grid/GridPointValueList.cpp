@@ -451,7 +451,7 @@ GridPointValue* GridPointValueList::getGridPointValueByIndex(uint index)
 {
   try
   {
-    if (index > mLength)
+    if (index >= mLength  ||  mArray == nullptr)
       return nullptr;
 
     return mArray[index];

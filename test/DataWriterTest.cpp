@@ -12,6 +12,7 @@
 #include "../src/common/MemoryReader.h"
 #include "../src/common/MemoryWriter.h"
 #include "../src/common/Typedefs.h"
+#include "../src/grid/GridPointValueList.h"
 
 using namespace SmartMet;
 
@@ -122,4 +123,17 @@ BOOST_AUTO_TEST_CASE(write_more_than_32_bits)
   writer2.writeBits(34, 0x80000000ULL);
   const uchar expected2[5] = {0x20, 0, 0, 0, 0};
   BOOST_CHECK_EQUAL_COLLECTIONS(buffer2, buffer2 + 5, expected2, expected2 + 5);
+}
+
+// An index at or after the end of a grid point value list has no value
+
+BOOST_AUTO_TEST_CASE(grid_point_value_list_index_out_of_range)
+{
+  T::GridPointValueList list;
+  BOOST_TEST(list.getGridPointValueByIndex(0) == nullptr);
+
+  list.addGridPointValue(new T::GridPointValue(1, 0, 25.0, 60.0, 0, 0, 1.5));
+  BOOST_TEST(list.getLength() == 1U);
+  BOOST_TEST(list.getGridPointValueByIndex(0) != nullptr);
+  BOOST_TEST(list.getGridPointValueByIndex(1) == nullptr);
 }
