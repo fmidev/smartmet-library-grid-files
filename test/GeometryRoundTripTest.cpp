@@ -198,3 +198,26 @@ BOOST_DATA_TEST_CASE(round_trip, bdata::make(geometryIds()), geometryId)
           check(def1, "GRIB1");
       });
 }
+
+// A geometry definition string may come from a request attribute and can be of any length
+
+BOOST_AUTO_TEST_CASE(long_geometry_definition)
+{
+  withFmiErrors(
+      []
+      {
+        const std::string def = "1;99999;longdef;16;12;18;58;1;1;+x+y;0;0;" + std::string(5000, 'd');
+
+        std::unique_ptr<GRIB1::GridDefinition> def1(
+            Identification::gridDef.createGrib1GridDefinition(def.c_str()));
+        BOOST_TEST_REQUIRE(def1.get() != nullptr);
+        BOOST_TEST(def1->getGridDimensions().nx() == 16U);
+        BOOST_TEST(def1->getGridDimensions().ny() == 12U);
+
+        std::unique_ptr<GRIB2::GridDefinition> def2(
+            Identification::gridDef.createGrib2GridDefinition(def.c_str()));
+        BOOST_TEST_REQUIRE(def2.get() != nullptr);
+        BOOST_TEST(def2->getGridDimensions().nx() == 16U);
+        BOOST_TEST(def2->getGridDimensions().ny() == 12U);
+      });
+}

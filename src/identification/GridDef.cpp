@@ -3892,8 +3892,9 @@ GRIB1::GridDefinition* GridDef::createGrib1GridDefinition(const char *str)
     if (str[0] == '#')
       return nullptr;
 
-    char st[1000];
-    strcpy(st,str);
+    // The string may be of any length (it can come from a request attribute)
+    std::vector<char> buffer(str,str + strlen(str) + 1);
+    char *st = buffer.data();
 
     const char *empty = "";
     char *field[100] = {(char*)empty};
@@ -4532,8 +4533,9 @@ GRIB2::GridDefinition* GridDef::createGrib2GridDefinition(const char *str)
     if (str[0] == '#')
       return nullptr;
 
-    char st[1000];
-    strcpy(st,str);
+    // The string may be of any length (it can come from a request attribute)
+    std::vector<char> buffer(str,str + strlen(str) + 1);
+    char *st = buffer.data();
 
     const char *empty = "";
     char *field[100] = {(char*)empty};
