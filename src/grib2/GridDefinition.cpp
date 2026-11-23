@@ -8,7 +8,10 @@
 #include <memory>
 #include <cmath>
 #include <optional>
+#include <string>
 #include "Properties.h"
+#include "../common/AttributeList.h"
+#include "../common/MemoryWriter.h"
 #include "../common/CoordinateConversions.h"
 #include "../common/ShowFunction.h"
 #include "../common/Coordinate.h"
@@ -2206,6 +2209,57 @@ std::string GridDefinition::getProj4()
 
 
 
+/*! \brief The function returns the key of the grid in the cache of the spatial references.
+
+    The geometry string alone is not enough: it is empty for the grid types that have none
+    (Gaussian, Albers, azimuthal equidistant, stretched latlon) and it does not contain all the
+    fields of the projection (the shape of the Earth, the scale factor of a transverse Mercator
+    grid). The key is therefore counted also from all the fields of the grid definition: their
+    names, which contain the grid type, their values as texts and, because the texts have only
+    three decimals, as they are written into a file.
+*/
+
+static std::size_t getSpatialReferenceKey(GridDefinition& gridDefinition,double earthSemiMajor,double earthSemiMinor)
+{
+  std::size_t key = 0;
+  Fmi::hash_merge(key,gridDefinition.getGridGeometryString());
+
+  T::AttributeList attributeList;
+  gridDefinition.getAttributeList("",attributeList);
+  uint len = attributeList.getLength();
+  for (uint t=0; t<len; t++)
+  {
+    T::Attribute *attribute = attributeList.getAttributeByIndex(t);
+    if (attribute != nullptr)
+    {
+      Fmi::hash_merge(key,attribute->mName);
+      Fmi::hash_merge(key,attribute->mValue);
+    }
+  }
+
+  try
+  {
+    uchar data[4096];
+    MemoryWriter memoryWriter(data,sizeof(data),false);
+    gridDefinition.write(memoryWriter);
+    Fmi::hash_merge(key,std::string(reinterpret_cast<const char*>(data),memoryWriter.getMaxWritePosition()));
+  }
+  catch (...)
+  {
+    // The grid definition cannot be written or is exceptionally long
+  }
+
+  // The axes of the Earth may have been overridden by the configured geometry
+  Fmi::hash_merge(key,earthSemiMajor);
+  Fmi::hash_merge(key,earthSemiMinor);
+
+  return key;
+}
+
+
+
+
+
 /*! \brief The method returns the pointer to the spatial reference of the current grid.
 
         \return   The pointer to the spatial reference.
@@ -2219,8 +2273,7 @@ T::SpatialRef_sptr GridDefinition::getSpatialReference()
     if (mSpatialReference)
       return mSpatialReference;
 
-    std::size_t geometryHash = 0;
-    Fmi::hash_merge(geometryHash,getGridGeometryString());
+    std::size_t geometryHash = getSpatialReferenceKey(*this,mEarth_semiMajor,mEarth_semiMinor);
 
     auto sp = spatialReferenceCache.find(geometryHash);
     if (sp)
@@ -2245,8 +2298,7 @@ void GridDefinition::addSpatialReference(T::SpatialRef_sptr sp)
   FUNCTION_TRACE
   try
   {
-    std::size_t geometryHash = 0;
-    Fmi::hash_merge(geometryHash,getGridGeometryString());
+    std::size_t geometryHash = getSpatialReferenceKey(*this,mEarth_semiMajor,mEarth_semiMinor);
 
     auto spr = spatialReferenceCache.find(geometryHash);
     if (spr)

@@ -40,6 +40,8 @@
 #include "../src/grib2/Message.h"
 #include "../src/grib2/ProductSection.h"
 #include "../src/grib2/Properties.h"
+#include "../src/grib2/implementation/TransverseMercatorImpl.h"
+#include "../src/grib2/definition/ScanningModeSettings.h"
 #include "../src/identification/GridDef.h"
 #include "../src/common/Dimensions.h"
 #include "../src/grid/Typedefs.h"
@@ -392,6 +394,81 @@ BOOST_DATA_TEST_CASE(copy, bdata::make(fixtureNames()), name)
           }
         }
         BOOST_TEST(bad == 0U, bad << " grid point checks of the copy failed");
+      });
+}
+
+// Equatorial azimuthal equidistant grid (GRIB2 template 3.110): the tangency point is given in
+// microdegrees, 54.9N 27.5E in the fixture. The grid has no coordinates in grid-files or in
+// ecCodes, so the fixture has no reference file. It has no geometry string either and must
+// still not get the cached spatial reference of the Gaussian fixtures read before it.
+
+BOOST_AUTO_TEST_CASE(azimuthal_equidistant_projection)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        GRID::GridFile gg;
+        gg.read(DIR + "/grib2_regular_gg.grib");
+        BOOST_TEST_REQUIRE(gg.getMessageByIndex(0) != nullptr);
+
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib2_azimuthal_equidistant.grib");
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 1U);
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        const std::string wkt = msg->getWKT();
+        BOOST_TEST(wkt.find("PROJECTION[\"Azimuthal_Equidistant\"]") != std::string::npos, wkt);
+        BOOST_TEST(wkt.find("PARAMETER[\"latitude_of_center\",54.9]") != std::string::npos, wkt);
+        BOOST_TEST(wkt.find("PARAMETER[\"longitude_of_center\",27.5]") != std::string::npos, wkt);
+
+        // ... and a Gaussian grid read after it is still a latlon grid
+        GRID::GridFile gg2;
+        gg2.read(DIR + "/grib2_regular_gg.grib");
+        auto *msg2 = gg2.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg2 != nullptr);
+        const std::string wkt2 = msg2->getWKT();
+        BOOST_TEST(wkt2.find("PROJECTION") == std::string::npos, wkt2);
+      });
+}
+
+// Grids with the same geometry string but different projections must not share a cached
+// spatial reference: two transverse Mercator grids which differ only in the scale factor
+
+BOOST_AUTO_TEST_CASE(spatial_reference_of_grids_with_the_same_geometry_string)
+{
+  withFmiErrors(
+      []
+      {
+        std::string wkt[2];
+        std::string geometry[2];
+        const float scale[2] = {0.9996F, 1.0F};
+        for (int k = 0; k < 2; k++)
+        {
+          GRIB2::TransverseMercatorImpl def;
+          GRIB2::ScanningModeSettings scanningMode;
+          scanningMode.setScanningMode(0x40);
+          def.setScanningMode(scanningMode);
+          def.setScaleFactorAtReferencePoint(scale[k]);
+          def.setNi(T::UInt32_opt(20));
+          def.setNj(T::UInt32_opt(30));
+          def.setLatitudeOfReferencePoint(T::Int32_opt(0));
+          def.setLongitudeOfReferencePoint(T::Int32_opt(21000000));
+          def.setDi(T::UInt32_opt(1000000));
+          def.setDj(T::UInt32_opt(1000000));
+          def.setXR(T::Int32_opt(50000000));
+          def.setYR(T::Int32_opt(0));
+          def.setEarthSemiMajor(6378137.0);
+          def.setEarthSemiMinor(6356752.314140);
+          def.initSpatialReference();
+          geometry[k] = def.getGridGeometryString();
+          wkt[k] = def.getWKT();
+        }
+        BOOST_TEST(geometry[0] == geometry[1]);
+        BOOST_TEST(wkt[0].find("PARAMETER[\"scale_factor\",0.9996]") != std::string::npos, wkt[0]);
+        BOOST_TEST(wkt[1].find("PARAMETER[\"scale_factor\",1]") != std::string::npos, wkt[1]);
       });
 }
 
