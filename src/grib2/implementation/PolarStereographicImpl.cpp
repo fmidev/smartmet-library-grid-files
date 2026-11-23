@@ -54,6 +54,11 @@ PolarStereographicImpl::PolarStereographicImpl(const PolarStereographicImpl& oth
   try
   {
     mGridProjection = T::GridProjectionValue::PolarStereographic;
+    mDxx = other.mDxx;
+    mDyy = other.mDyy;
+    mStartX = other.mStartX;
+    mStartY = other.mStartY;
+    mInitialized = other.mInitialized;
   }
   catch (...)
   {

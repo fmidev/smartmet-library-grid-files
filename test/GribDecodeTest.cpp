@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -32,6 +33,8 @@
 #include "TestCommon.h"
 #include "../src/grid/GridFile.h"
 #include "../src/grid/Message.h"
+#include "../src/grib1/Message.h"
+#include "../src/grib2/Message.h"
 #include "../src/identification/GridDef.h"
 #include "../src/common/Dimensions.h"
 #include "../src/grid/Typedefs.h"
@@ -295,5 +298,73 @@ BOOST_DATA_TEST_CASE(decode, bdata::make(fixtureNames()), name)
           }
         }
         BOOST_TEST(bad == 0U, bad << " inverse projection checks failed");
+      });
+}
+
+// A copy of a message must have the same grid as the original
+
+BOOST_DATA_TEST_CASE(copy, bdata::make(fixtureNames()), name)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        BOOST_TEST_REQUIRE(gf.getNumberOfMessages() == 1U);
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        std::unique_ptr<GRID::Message> duplicate;
+        if (auto *grib1 = dynamic_cast<GRIB1::Message *>(msg))
+          duplicate.reset(new GRIB1::Message(*grib1));
+        else if (auto *grib2 = dynamic_cast<GRIB2::Message *>(msg))
+          duplicate.reset(new GRIB2::Message(*grib2));
+        BOOST_TEST_REQUIRE(duplicate.get() != nullptr);
+
+        BOOST_TEST(duplicate->getGridOriginalValueCount() == msg->getGridOriginalValueCount());
+        BOOST_TEST(duplicate->getGridRowCount() == msg->getGridRowCount());
+        BOOST_TEST(duplicate->getGridColumnCount() == msg->getGridColumnCount());
+
+        if (name.find("reduced_gg") != std::string::npos)
+          return;
+
+        const auto d = msg->getGridDimensions();
+        std::size_t bad = 0;
+        for (uint j = 0; j < d.ny(); j++)
+        {
+          for (uint i = 0; i < d.nx(); i++)
+          {
+            double lat = 0;
+            double lon = 0;
+            double lat2 = 0;
+            double lon2 = 0;
+            BOOST_TEST_REQUIRE(msg->getGridLatLonCoordinatesByGridPoint(i, j, lat, lon));
+            bool ok = duplicate->getGridLatLonCoordinatesByGridPoint(i, j, lat2, lon2);
+            if (!ok || std::fabs(lat - lat2) > 1e-9 || lonDiff(lon, lon2) > 1e-9)
+            {
+              if (bad++ < 5)
+                BOOST_ERROR("grid point (" << i << "," << j << "): original " << lat << "," << lon
+                                           << ", copy " << lat2 << "," << lon2);
+              continue;
+            }
+
+            double x = 0;
+            double y = 0;
+            double gi = -1;
+            double gj = -1;
+            ok = duplicate->getGridOriginalCoordinatesByGridPoint(i, j, x, y) &&
+                 duplicate->getGridPointByOriginalCoordinates(x, y, gi, gj);
+            if (!ok || std::fabs(gi - i) > 1e-3 || std::fabs(gj - j) > 1e-3)
+            {
+              if (bad++ < 5)
+                BOOST_ERROR("copy: original coordinates " << x << "," << y << " -> grid point "
+                                                          << gi << "," << gj << ", expected " << i
+                                                          << "," << j);
+            }
+          }
+        }
+        BOOST_TEST(bad == 0U, bad << " grid point checks of the copy failed");
       });
 }

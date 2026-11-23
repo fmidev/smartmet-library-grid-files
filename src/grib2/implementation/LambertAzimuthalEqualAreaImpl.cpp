@@ -51,6 +51,11 @@ LambertAzimuthalEqualAreaImpl::LambertAzimuthalEqualAreaImpl()
 LambertAzimuthalEqualAreaImpl::LambertAzimuthalEqualAreaImpl(const LambertAzimuthalEqualAreaImpl& other)
 :LambertAzimuthalEqualArea(other)
 {
+  mDxx = other.mDxx;
+  mDyy = other.mDyy;
+  mStartX = other.mStartX;
+  mStartY = other.mStartY;
+  mInitialized = other.mInitialized;
 }
 
 

@@ -61,8 +61,8 @@ RotatedLatLonImpl::RotatedLatLonImpl(const RotatedLatLonImpl& other)
   try
   {
     mGridProjection = T::GridProjectionValue::RotatedLatLon;
-    mNi = 0;
-    mNj = 0;
+
+    // mNi and mNj are members of the parent class and already copied
     mStartY = 0;
     mStartX = 0;
     mDx = 0;
