@@ -103,8 +103,7 @@ Client* DataFetcher_network::getClient(const char *serverAddress,uint serverType
   {
     AutoThreadLock lock(&mThreadLock);
 
-    char key[100];
-    sprintf(key,"%s:%u:%u",serverAddress,serverType,protocol);
+    std::string key = std::string(serverAddress) + ":" + std::to_string(serverType) + ":" + std::to_string(protocol);
 
     auto convec = mClients.find(key);
     if (convec != mClients.end())

@@ -88,3 +88,23 @@ BOOST_AUTO_TEST_CASE(paint_wkb_point)
   BOOST_CHECK_EQUAL(minX, 3);
   BOOST_CHECK_EQUAL(maxY, 4);
 }
+
+// Server names can be long (a bucket name of 63 characters and the S3 endpoint)
+
+class TestFetcher : public DataFetcher_network
+{
+ public:
+  using DataFetcher_network::getClient;
+};
+
+BOOST_AUTO_TEST_CASE(client_of_a_long_server_name)
+{
+  const std::string server = std::string(63, 'b') + ".s3.dualstack.eu-central-1.amazonaws.com" +
+                             std::string(200, 'x');
+  TestFetcher fetcher;
+  Client* client = fetcher.getClient(server.c_str(), 1, DataFetcher_network::Protocol::HTTP);
+  BOOST_REQUIRE(client != nullptr);
+  client->setActive(false);
+  // The same client is reused
+  BOOST_CHECK(fetcher.getClient(server.c_str(), 1, DataFetcher_network::Protocol::HTTP) == client);
+}
