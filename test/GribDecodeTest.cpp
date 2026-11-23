@@ -38,6 +38,8 @@
 #include "../src/grib1/Properties.h"
 #include "../src/grib1/implementation/LambertConformalImpl.h"
 #include "../src/grib2/Message.h"
+#include "../src/grib2/ProductSection.h"
+#include "../src/grib2/Properties.h"
 #include "../src/identification/GridDef.h"
 #include "../src/common/Dimensions.h"
 #include "../src/grid/Typedefs.h"
@@ -712,6 +714,48 @@ BOOST_DATA_TEST_CASE(point_outside_latlon_grid,
         BOOST_TEST(msg->getGridPointByOriginalCoordinates(30.0, 60.0, i, j));
         BOOST_TEST(!msg->getGridPointByOriginalCoordinates(29.0, 80.0, i, j));
         BOOST_TEST(!msg->getGridPointByOriginalCoordinates(30.0, 80.0, i, j));
+      });
+}
+
+// GRIB2 probability forecasts (templates 4.5 and 4.9): the probability fields are properties
+
+BOOST_DATA_TEST_CASE(grib2_probability_properties, bdata::make({5, 9}), templateNumber)
+{
+  withFmiErrors(
+      [&]
+      {
+        using Probability = GRIB2::Property::ProductSection::ProbabilitySettings;
+
+        GRIB2::ProductSection section;
+        section.setProductDefinition(templateNumber);
+
+        Int64 expected = 1;
+        for (uint id = Probability::FirstProperty; id <= Probability::LastProperty; id++)
+        {
+          BOOST_TEST(section.setProperty(id, expected), "property " << id << " is not set");
+          Int64 value = -1;
+          BOOST_TEST(section.getProperty(id, value), "property " << id << " is not found");
+          BOOST_TEST(value == expected, "property " << id << " has the value " << value);
+          expected++;
+        }
+
+        T::PropertySettingVec properties;
+        section.getProperties(properties);
+        expected = 1;
+        for (uint id = Probability::FirstProperty; id <= Probability::LastProperty; id++)
+        {
+          std::size_t count = 0;
+          for (const auto &property : properties)
+          {
+            if (property.propertyId == id)
+            {
+              count++;
+              BOOST_TEST(property.propertyValue == std::to_string(expected));
+            }
+          }
+          BOOST_TEST(count == 1U, "property " << id << " is listed " << count << " times");
+          expected++;
+        }
       });
 }
 

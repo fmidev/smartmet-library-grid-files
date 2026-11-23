@@ -96,7 +96,7 @@ bool ProductDefinition::getProperty(uint propertyId,Int64& value)
     if (getProperty_RectangularClusterSettings(propertyId,value))
       return true;
 
-    if (getProperty_DerivedSettings(propertyId,value))
+    if (getProperty_ProbabilitySettings(propertyId,value))
       return true;
 
     if (getProperty_PercentileSettings(propertyId,value))
@@ -128,7 +128,7 @@ void ProductDefinition::getProperties(T::PropertySettingVec& properties)
     getProperties_EpsSettings(properties);
     getProperties_DerivedSettings(properties);
     getProperties_RectangularClusterSettings(properties);
-    getProperties_DerivedSettings(properties);
+    getProperties_ProbabilitySettings(properties);
     getProperties_PercentileSettings(properties);
     getProperties_CategoricalSettings(properties);
   }
@@ -1036,7 +1036,7 @@ bool ProductDefinition::setProperty(uint propertyId,Int64 value)
     if (setProperty_RectangularClusterSettings(propertyId,value))
       return true;
 
-    if (setProperty_DerivedSettings(propertyId,value))
+    if (setProperty_ProbabilitySettings(propertyId,value))
       return true;
 
     if (setProperty_PercentileSettings(propertyId,value))
