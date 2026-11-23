@@ -153,3 +153,24 @@ BOOST_AUTO_TEST_CASE(closest_index_in_ascending_and_descending_vectors)
     BOOST_CHECK_EQUAL(getClosestIndex(descending, descending[i]), i);
   }
 }
+
+// Compression into a too small buffer is an error
+
+BOOST_AUTO_TEST_CASE(compress_into_a_too_small_buffer)
+{
+  std::vector<uchar> data(10000);
+  unsigned int seed = 1;
+  for (auto& d : data)
+    d = rand_r(&seed) & 0xFF;
+
+  std::vector<uchar> compressed(20000);
+  uint size = 100;
+  BOOST_CHECK(compressData(data.data(), data.size(), compressed.data(), size) != 0);
+
+  size = compressed.size();
+  BOOST_CHECK_EQUAL(compressData(data.data(), data.size(), compressed.data(), size), 0);
+  std::vector<uchar> decompressed(20000);
+  uint decompressedSize = decompressed.size();
+  BOOST_CHECK_EQUAL(decompressData(compressed.data(), size, decompressed.data(), decompressedSize), 0);
+  BOOST_CHECK_EQUAL(decompressedSize, 10000U);
+}

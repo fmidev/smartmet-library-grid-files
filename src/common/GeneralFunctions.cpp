@@ -1894,9 +1894,9 @@ int compressData(void *_data, uint _dataSize, void *_compressedData, uint &_comp
   try
   {
     auto comprLen = (uLongf)_compressedDataSize;
-    compress((Bytef *)_compressedData, &comprLen, (Bytef *)_data, (uLong)_dataSize);
+    int res = compress((Bytef *)_compressedData, &comprLen, (Bytef *)_data, (uLong)_dataSize);
 
-    if (comprLen > 0)
+    if (res == Z_OK  &&  comprLen > 0)
     {
       _compressedDataSize = comprLen;
       return 0;
