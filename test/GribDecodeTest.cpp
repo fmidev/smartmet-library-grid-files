@@ -385,3 +385,18 @@ BOOST_DATA_TEST_CASE(copy, bdata::make(fixtureNames()), name)
         BOOST_TEST(bad == 0U, bad << " grid point checks of the copy failed");
       });
 }
+
+// GRIB1 product definition section: octets 22-23 and octet 24 are separate fields
+
+BOOST_AUTO_TEST_CASE(grib1_number_included_in_average)
+{
+  withFmiErrors(
+      []
+      {
+        GRIB1::ProductSection section;
+        section.setNumberIncludedInAverage(12);
+        section.setNumberMissingFromAveragesOrAccumulations(3);
+        BOOST_TEST(section.getNumberIncludedInAverage() == 12U);
+        BOOST_TEST(int(section.getNumberMissingFromAveragesOrAccumulations()) == 3);
+      });
+}

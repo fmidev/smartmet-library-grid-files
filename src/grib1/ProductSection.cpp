@@ -1261,7 +1261,7 @@ std::uint16_t ProductSection::getNumberIncludedInAverage() const
 {
   try
   {
-    return mNumberMissingFromAveragesOrAccumulations;
+    return mNumberIncludedInAverage;
   }
   catch (...)
   {
