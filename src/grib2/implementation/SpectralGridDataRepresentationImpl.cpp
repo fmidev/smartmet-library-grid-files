@@ -223,6 +223,11 @@ void SpectralGridDataRepresentationImpl::decodeValues(Message *message,T::ParamV
       if (mCcsdsFlags)
         strm.flags = *mCcsdsFlags;
 
+      // The sample layout flags describe the unpacked samples, not the packed data: the
+      // samples are always asked as big endian values of 1, 2 or 4 bytes, which is how
+      // they are read below.
+      strm.flags = (strm.flags & ~AEC_DATA_3BYTE) | AEC_DATA_MSB;
+
       strm.next_in = data;
       strm.avail_in = dataSize;
       strm.next_out = (unsigned char*)dest;
@@ -287,7 +292,11 @@ void SpectralGridDataRepresentationImpl::decodeValues(Message *message,T::ParamV
     const double RDfac = R * Dfac;
     const double EDfac = Efac * Dfac;
 
-    int bytes = (bits_per_value-1)/8 + 1;
+    int bytes = 1;
+    if (bits_per_value > 16)
+      bytes = 4;
+    else if (bits_per_value > 8)
+      bytes = 2;
     int bits = bytes*8;
 
     BitArrayReader bitArrayReader((unsigned char*)dest,outputBytes*8);

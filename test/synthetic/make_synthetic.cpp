@@ -301,6 +301,10 @@ std::vector<Case> cases()
     ret.push_back(c);
   }
 
+  // CCSDS with samples of more than two bytes
+  ret.push_back({"grib2_regular_ll_ccsds_24_bits", "regular_ll_sfc_grib2", T2_GRIB2 + ll_jpos + ll,
+                 "grid_ccsds", 24});
+
   // Scanning modes and bitmap
   ret.push_back({"grib2_regular_ll_north_to_south", "regular_ll_sfc_grib2", T2_GRIB2 + llNS,
                  "grid_simple"});

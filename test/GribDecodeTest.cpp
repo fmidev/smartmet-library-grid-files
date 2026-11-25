@@ -1121,3 +1121,45 @@ BOOST_AUTO_TEST_CASE(grib2_simple_packing_round_trip)
         }
       });
 }
+
+// CCSDS packing: the "MSB first" and "3 byte samples" flags of the message describe the unpacked
+// samples of the encoder, not the packed data, so the values do not depend on them (ecCodes
+// ignores them as well)
+
+BOOST_DATA_TEST_CASE(grib2_ccsds_sample_flags,
+                     bdata::make({"grib2_regular_ll_ccsds", "grib2_regular_ll_ccsds_24_bits"}) *
+                         bdata::make({8, 10, 12}),
+                     name,
+                     flags)
+{
+  requireFixture(CONFIG);
+
+  const std::string fixture = DIR + "/" + name + ".grib";
+  std::ifstream in(fixture, std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() > 170U);
+
+  // Section 5 follows sections 0 (16 octets), 1 (21), 3 (72) and 4 (34); octet 22 has the flags
+  const std::size_t drs = 143;
+  BOOST_TEST_REQUIRE(int(grib[drs + 4]) == 5);
+  BOOST_TEST_REQUIRE(int(grib[drs + 10]) == 42);
+  BOOST_TEST_REQUIRE(int(grib[drs + 21]) == 14);
+  grib[drs + 21] = static_cast<char>(flags);
+
+  TempFile tmp(grib, "grib2ccsds");
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile original;
+        original.read(fixture);
+        GRID::GridFile patched;
+        patched.read(tmp.name());
+        T::ParamValue_vec values1;
+        T::ParamValue_vec values2;
+        original.getMessageByIndex(0)->getGridValueVector(values1);
+        patched.getMessageByIndex(0)->getGridValueVector(values2);
+        BOOST_TEST_REQUIRE(values1.size() == 192U);
+        BOOST_TEST(values1 == values2, boost::test_tools::per_element());
+      });
+}
