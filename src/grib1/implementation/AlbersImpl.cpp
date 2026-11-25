@@ -197,7 +197,7 @@ void AlbersImpl::initSpatialReference()
       auto southPoleLon = mLongitudeOfSouthernPole;
       auto southPoleLat = mLatitudeOfSouthernPole;
 
-      if ((southPoleLon != 0) || (southPoleLat != (-90 * 1000000)))
+      if ((southPoleLon != 0) || (southPoleLat != (-90 * 1000)))
         throw Fmi::Exception(BCP,"A projection with a rotated pole is not supported!");
 
 
@@ -217,10 +217,10 @@ void AlbersImpl::initSpatialReference()
 
       // ### Set the projection and the linear units for the projection.
 
-      double stdP1 = C_DOUBLE(dfStdP1) / 1000000;
-      double stdP2 = C_DOUBLE(dfStdP2) / 1000000;
-      double centerLat = C_DOUBLE(dfCenterLat) / 1000000;
-      double centerLon = C_DOUBLE(dfCenterLong) / 1000000;
+      double stdP1 = C_DOUBLE(dfStdP1) / 1000;
+      double stdP2 = C_DOUBLE(dfStdP2) / 1000;
+      double centerLat = C_DOUBLE(dfCenterLat) / 1000;
+      double centerLon = C_DOUBLE(dfCenterLong) / 1000;
       double dfFalseEasting = 0.0;
       double dfFalseNorthing = 0.0;
 

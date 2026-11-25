@@ -1377,3 +1377,30 @@ BOOST_AUTO_TEST_CASE(grib1_failed_spatial_reference_is_not_cached)
     }
   }
 }
+
+// GRIB1 Albers grid: the latitudes and longitudes are given in millidegrees, also the southern
+// pole (-90000 0 when the pole is not rotated)
+
+BOOST_AUTO_TEST_CASE(grib1_albers_projection)
+{
+  requireFixture(CONFIG);
+
+  TempFile tmp(grib1LambertAs(8, 15000, true), "grib1albers");
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(tmp.name());
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+        BOOST_TEST_REQUIRE(int(msg->getGridProjection()) == int(T::GridProjectionValue::Albers));
+        msg->initSpatialReference();
+        const std::string wkt = msg->getWKT();
+        BOOST_TEST(wkt.find("PROJECTION[\"Albers_Conic_Equal_Area\"]") != std::string::npos, wkt);
+        BOOST_TEST(wkt.find("PARAMETER[\"standard_parallel_1\",63]") != std::string::npos, wkt);
+        BOOST_TEST(wkt.find("PARAMETER[\"standard_parallel_2\",63]") != std::string::npos, wkt);
+        BOOST_TEST(wkt.find("PARAMETER[\"latitude_of_center\",63]") != std::string::npos, wkt);
+        BOOST_TEST(wkt.find("PARAMETER[\"longitude_of_center\",15]") != std::string::npos, wkt);
+      });
+}
