@@ -1267,3 +1267,113 @@ BOOST_AUTO_TEST_CASE(grib1_simple_packing_round_trip)
         }
       });
 }
+
+namespace
+{
+// The GRIB1 Lambert fixture as a grid of another type with the same octets (8 = Albers, 13 =
+// oblique Lambert), optionally with another LoV (octets 18-20, millidegrees) and southern pole
+// (octets 35-40). The grid description section follows the indicator (8 octets) and product
+// sections.
+
+std::string grib1LambertAs(int gridType, int loV = 15000, bool southPole = false)
+{
+  std::ifstream in(DIR + "/grib1_lambert.grib", std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() > 110U);
+
+  const std::size_t gds = 8 + static_cast<unsigned char>(grib[10]);
+  BOOST_TEST_REQUIRE(int(grib[gds + 5]) == 3);
+  grib[gds + 5] = static_cast<char>(gridType);
+
+  BOOST_TEST_REQUIRE(int(grib[gds + 17]) == 0);
+  BOOST_TEST_REQUIRE(int(grib[gds + 18]) == 0x3A);
+  BOOST_TEST_REQUIRE(int(static_cast<unsigned char>(grib[gds + 19])) == 0x98);
+  grib[gds + 17] = static_cast<char>(loV >> 16);
+  grib[gds + 18] = static_cast<char>(loV >> 8);
+  grib[gds + 19] = static_cast<char>(loV);
+
+  for (int i = 34; i < 40; i++)
+    BOOST_TEST_REQUIRE(int(grib[gds + i]) == 0);
+  if (southPole)
+  {
+    // The latitude -90000 millidegrees: the sign is the first bit
+    grib[gds + 34] = static_cast<char>(0x81);
+    grib[gds + 35] = static_cast<char>(0x5F);
+    grib[gds + 36] = static_cast<char>(0x90);
+  }
+  return grib;
+}
+}  // namespace
+
+// GRIB1 grids without a geometry string (Gaussian, oblique Lambert, Albers, ...) must not share
+// a cached spatial reference: an oblique Lambert grid read after a Gaussian one, another oblique
+// Lambert grid with a different central meridian, and the Gaussian grid again
+
+BOOST_AUTO_TEST_CASE(grib1_spatial_reference_of_grids_without_a_geometry_string)
+{
+  requireFixture(CONFIG);
+
+  TempFile tmp1(grib1LambertAs(13), "grib1oblique");
+  TempFile tmp2(grib1LambertAs(13, 25000), "grib1oblique");
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gg;
+        gg.read(DIR + "/grib1_regular_gg.grib");
+        auto *msg = gg.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+        const std::string wkt = msg->getWKT();
+        BOOST_TEST(wkt.find("PROJECTION") == std::string::npos, wkt);
+
+        GRID::GridFile gf1;
+        gf1.read(tmp1.name());
+        auto *msg1 = gf1.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg1 != nullptr);
+        BOOST_TEST(msg1->getGridGeometryString().empty());
+        const std::string wkt1 = msg1->getWKT();
+        BOOST_TEST(wkt1.find("PROJECTION[\"Lambert_Conformal_Conic") != std::string::npos, wkt1);
+        BOOST_TEST(wkt1.find("PARAMETER[\"central_meridian\",15]") != std::string::npos, wkt1);
+
+        GRID::GridFile gf2;
+        gf2.read(tmp2.name());
+        auto *msg2 = gf2.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg2 != nullptr);
+        const std::string wkt2 = msg2->getWKT();
+        BOOST_TEST(wkt2.find("PARAMETER[\"central_meridian\",25]") != std::string::npos, wkt2);
+
+        GRID::GridFile gg2;
+        gg2.read(DIR + "/grib1_regular_gg.grib");
+        auto *msg3 = gg2.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg3 != nullptr);
+        const std::string wkt3 = msg3->getWKT();
+        BOOST_TEST(wkt3.find("PROJECTION") == std::string::npos, wkt3);
+      });
+}
+
+// A GRIB1 grid whose spatial reference cannot be made must fail every time: the unfinished
+// spatial reference of the first attempt must not be found in the cache by the next message of
+// the grid, and the message must not have it either. An Albers grid whose southern pole (here
+// zero) is not the south pole: a rotated pole is not supported.
+
+BOOST_AUTO_TEST_CASE(grib1_failed_spatial_reference_is_not_cached)
+{
+  requireFixture(CONFIG);
+
+  TempFile tmp(grib1LambertAs(8), "grib1albers");
+  for (int attempt = 1; attempt <= 2; attempt++)
+  {
+    BOOST_TEST_CONTEXT("attempt " << attempt)
+    {
+      // Reading only prints the error of the spatial reference
+      GRID::GridFile gf;
+      gf.read(tmp.name());
+      auto *msg = gf.getMessageByIndex(0);
+      BOOST_TEST_REQUIRE(msg != nullptr);
+      BOOST_TEST_REQUIRE(int(msg->getGridProjection()) == int(T::GridProjectionValue::Albers));
+      BOOST_TEST(!msg->getSpatialReference());
+      BOOST_CHECK_THROW(msg->initSpatialReference(), Fmi::Exception);
+      BOOST_TEST(!msg->getSpatialReference());
+    }
+  }
+}
