@@ -220,6 +220,13 @@ void RotatedLatLonImpl::read(MemoryReader& memoryReader)
   try
   {
     RotatedLatLon::read(memoryReader);
+
+    // Increments which are not given are derived from the first and last grid points
+    if (mJDirectionIncrement == 0xFFFF)
+      mJDirectionIncrement = 0;
+
+    if (mIDirectionIncrement == 0xFFFF)
+      mIDirectionIncrement = 0;
   }
   catch (...)
   {
@@ -530,36 +537,9 @@ bool RotatedLatLonImpl::getGridOriginalCoordinatesByGridPoint(uint grid_i,uint g
     if (grid_j > nj)
       return false;
 
-    auto latitudeOfFirstGridPoint = C_DOUBLE(mGridArea.getLatitudeOfFirstGridPoint());
-    auto longitudeOfFirstGridPoint = C_DOUBLE(mGridArea.getLongitudeOfFirstGridPoint());
-    auto latitudeOfLastGridPoint = C_DOUBLE(mGridArea.getLatitudeOfLastGridPoint());
-    auto longitudeOfLastGridPoint = C_DOUBLE(mGridArea.getLongitudeOfLastGridPoint());
-
-    auto iDirectionIncrement = C_DOUBLE(mIDirectionIncrement);
-    auto jDirectionIncrement = C_DOUBLE(mJDirectionIncrement);
-
-    unsigned char scanMode = mScanningMode.getScanningMode();
-
-    if ((scanMode & 0x80) != 0)
-      iDirectionIncrement = -iDirectionIncrement;
-
-    if ((scanMode & 0x40) == 0)
-      jDirectionIncrement = -jDirectionIncrement;
-
-    if (iDirectionIncrement == 0  &&  (longitudeOfLastGridPoint-longitudeOfFirstGridPoint) != 0  && ni > 0)
-      iDirectionIncrement = (longitudeOfLastGridPoint-longitudeOfFirstGridPoint)/ni;
-
-    if (jDirectionIncrement == 0  &&  (latitudeOfLastGridPoint-latitudeOfFirstGridPoint) != 0  && ni > 0)
-      jDirectionIncrement = (latitudeOfLastGridPoint-latitudeOfFirstGridPoint)/nj;
-
-    double yy = latitudeOfFirstGridPoint + grid_j * jDirectionIncrement;
-    double xx = longitudeOfFirstGridPoint + grid_i * iDirectionIncrement;
-
-    if (longitudeOfFirstGridPoint >= 180000)
-      xx = longitudeOfFirstGridPoint - 360000 + grid_i * iDirectionIncrement;
-
-    x = xx/1000;
-    y = yy/1000;
+    init();
+    x = mStartX + grid_i * mDx;
+    y = mStartY + grid_j * mDy;
 
     return true;
   }

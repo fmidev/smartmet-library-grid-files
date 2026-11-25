@@ -958,3 +958,57 @@ BOOST_AUTO_TEST_CASE(polygon_path_in_original_coordinates)
         }
       });
 }
+
+// GRIB1 rotated latlon grid whose direction increments are not given (all bits set): the
+// increments come from the first and last grid points, and the grid is not a global one
+
+BOOST_AUTO_TEST_CASE(grib1_rotated_latlon_increments_not_given)
+{
+  requireFixture(CONFIG);
+
+  const std::string fixture = DIR + "/grib1_rotated_ll.grib";
+  std::ifstream in(fixture, std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() > 100U);
+
+  // The grid description section follows the indicator (8 octets) and product sections
+  const std::size_t gds = 8 + static_cast<unsigned char>(grib[10]);
+  BOOST_TEST_REQUIRE(int(grib[gds + 5]) == 10);  // rotated latlon
+  grib[gds + 16] &= 0x7F;                         // octet 17: increments not given
+  for (int i = 23; i < 27; i++)                   // octets 24-27: Di and Dj
+    grib[gds + i] = static_cast<char>(0xFF);
+
+  TempFile tmp(grib, "grib1rotated");
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile original;
+        original.read(fixture);
+        GRID::GridFile patched;
+        patched.read(tmp.name());
+        auto *msg1 = original.getMessageByIndex(0);
+        auto *msg2 = patched.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg1 != nullptr);
+        BOOST_TEST_REQUIRE(msg2 != nullptr);
+
+        BOOST_TEST(!msg1->isGridGlobal());
+        BOOST_TEST(!msg2->isGridGlobal());
+
+        const auto dim = msg1->getGridDimensions();
+        std::size_t bad = 0;
+        for (uint j = 0; j < dim.ny(); j++)
+          for (uint i = 0; i < dim.nx(); i++)
+          {
+            double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+            BOOST_TEST_REQUIRE(msg1->getGridOriginalCoordinatesByGridPoint(i, j, x1, y1));
+            BOOST_TEST_REQUIRE(msg2->getGridOriginalCoordinatesByGridPoint(i, j, x2, y2));
+            if (std::fabs(x1 - x2) > 1e-6 || std::fabs(y1 - y2) > 1e-6)
+              bad++;
+          }
+        BOOST_TEST(bad == 0U, bad << " grid points have wrong original coordinates");
+
+        // Outside the grid there is no value (a global grid would wrap around)
+        BOOST_TEST(msg2->getGridValueByGridPoint(dim.nx(), 0) == ParamValueMissing);
+      });
+}
