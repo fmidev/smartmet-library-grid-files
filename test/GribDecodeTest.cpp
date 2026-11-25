@@ -35,6 +35,7 @@
 #include "../src/grid/GridValueList.h"
 #include "../src/grid/Message.h"
 #include "../src/grib1/Message.h"
+#include "../src/grib1/DataSection.h"
 #include "../src/grib1/ProductSection.h"
 #include "../src/grib1/Properties.h"
 #include "../src/grib1/implementation/LambertConformalImpl.h"
@@ -1191,4 +1192,78 @@ BOOST_AUTO_TEST_CASE(grib2_failed_spatial_reference_is_not_cached)
       BOOST_CHECK_THROW(gf.read(tmp.name()), Fmi::Exception);
     }
   }
+}
+
+// The GRIB1 simple packing encoder must write values which decode back, also with a decimal scale
+// factor (the reference value is the smallest value scaled by 10^D) and when the number of bits
+// is chosen by the encoder
+
+BOOST_AUTO_TEST_CASE(grib1_simple_packing_round_trip)
+{
+  requireFixture(CONFIG);
+
+  struct Case
+  {
+    const char *name;
+    int decimalScale;
+    int bits;  // 0 = chosen by the encoder
+    std::vector<float> values;
+  };
+  const Case cases[] = {{"D=0", 0, 16, {250, 251, 260, 300}},
+                        {"D=1", 1, 12, {250, 250.5, 260.1, 300}},
+                        {"D=1 negative values", 1, 16, {-5, -4.5, 0, 3.2}},
+                        {"D=-1", -1, 16, {100, 150, 200, 1000}},
+                        {"D=0 automatic bits", 0, 0, {0, 1, 2, 3, 4}},
+                        {"D=1 automatic bits", 1, 0, {1, 1.5, 2, 3.3}},
+                        {"D=1 constant field", 1, 0, {5.5, 5.5, 5.5}}};
+
+  withFmiErrors(
+      [&]
+      {
+        using namespace GRIB1;
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib1_regular_ll.grib");
+        auto *original = dynamic_cast<GRIB1::Message *>(gf.getMessageByIndex(0));
+        BOOST_TEST_REQUIRE(original != nullptr);
+        const std::size_t size = original->getGridOriginalValueCount();
+        BOOST_TEST_REQUIRE(size > 8U);
+
+        for (const auto &c : cases)
+        {
+          BOOST_TEST_CONTEXT(c.name)
+          {
+            GRIB1::Message msg(*original);
+            msg.setProperty(Property::DataSection::BinaryScaleFactor, Int64(0));
+            msg.setProperty(Property::ProductSection::DecimalScaleFactor, Int64(c.decimalScale));
+            msg.setProperty(Property::DataSection::BitsPerValue, Int64(c.bits));
+
+            // The values of the case are repeated over the grid
+            T::ParamValue_vec values;
+            for (std::size_t i = 0; i < size; i++)
+              values.push_back(c.values[i % c.values.size()]);
+            msg.setGridValues(values);
+
+            auto section = msg.getDataSection();
+            BOOST_TEST_REQUIRE(bool(section));
+
+            T::ParamValue_vec decoded;
+            section->decodeValues(decoded);
+            BOOST_TEST_REQUIRE(decoded.size() == size);
+
+            std::size_t bad = 0;
+            for (std::size_t i = 0; i < size; i++)
+            {
+              T::ParamValue value = ParamValueMissing;
+              BOOST_TEST_REQUIRE(section->getValueByIndex(i, value));
+              if (std::fabs(value - values[i]) >= 1e-3 || std::fabs(decoded[i] - values[i]) >= 1e-3)
+              {
+                if (bad++ == 0)
+                  BOOST_TEST_MESSAGE("value " << i << " is " << value << " / " << decoded[i]
+                                              << ", expected " << values[i]);
+              }
+            }
+            BOOST_TEST(bad == 0U, bad << " values do not decode back");
+          }
+        }
+      });
 }
