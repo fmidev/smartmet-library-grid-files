@@ -2301,16 +2301,41 @@ void GridDefinition::addSpatialReference(T::SpatialRef_sptr sp)
     std::size_t geometryHash = getSpatialReferenceKey(*this,mEarth_semiMajor,mEarth_semiMinor);
 
     auto spr = spatialReferenceCache.find(geometryHash);
-    if (spr)
+    if (spr && *spr)
       return;
 
-    spatialReferenceCache.insert(geometryHash,sp);
+    spatialReferenceCache.upsert(geometryHash,sp);
   }
   catch (...)
   {
     throw Fmi::Exception(BCP,"Operation failed!",nullptr);
   }
 }
+
+
+
+
+/*! \brief The method removes the spatial reference of the current grid from the shared cache.
+    It is called when the initialization of the spatial reference fails, because the spatial
+    reference is added into the cache before it is ready: the next message with the same grid
+    must not get the unfinished one.
+*/
+
+void GridDefinition::removeSpatialReference()
+{
+  FUNCTION_TRACE
+  try
+  {
+    std::size_t geometryHash = getSpatialReferenceKey(*this,mEarth_semiMajor,mEarth_semiMinor);
+    spatialReferenceCache.upsert(geometryHash,T::SpatialRef_sptr());
+    mSpatialReference.reset();
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP,"Operation failed!",nullptr);
+  }
+}
+
 
 
 

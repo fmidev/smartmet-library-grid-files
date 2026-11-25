@@ -1163,3 +1163,32 @@ BOOST_DATA_TEST_CASE(grib2_ccsds_sample_flags,
         BOOST_TEST(values1 == values2, boost::test_tools::per_element());
       });
 }
+
+// A grid whose spatial reference cannot be made must fail every time: the unfinished spatial
+// reference of the first attempt must not be found in the cache by the next message of the grid
+
+BOOST_AUTO_TEST_CASE(grib2_failed_spatial_reference_is_not_cached)
+{
+  requireFixture(CONFIG);
+
+  std::ifstream in(DIR + "/grib2_lambert.grib", std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() > 120U);
+
+  // Octets 66-69 of section 3 (at 37): Latin1 is missing
+  const std::size_t gds = 37;
+  BOOST_TEST_REQUIRE(int(grib[gds + 4]) == 3);
+  BOOST_TEST_REQUIRE(int(grib[gds + 13]) == 30);
+  for (int i = 65; i < 69; i++)
+    grib[gds + i] = static_cast<char>(0xFF);
+
+  TempFile tmp(grib, "grib2lambert");
+  for (int attempt = 1; attempt <= 2; attempt++)
+  {
+    BOOST_TEST_CONTEXT("attempt " << attempt)
+    {
+      GRID::GridFile gf;
+      BOOST_CHECK_THROW(gf.read(tmp.name()), Fmi::Exception);
+    }
+  }
+}

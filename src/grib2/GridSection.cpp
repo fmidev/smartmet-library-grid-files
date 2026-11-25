@@ -495,7 +495,7 @@ void GridSection::read(MemoryReader& memoryReader)
       */
 
       mGridDefinition->countHash();
-      mGridDefinition->initSpatialReference();
+      initSpatialReference();
     }
 
     getGridHash();
@@ -1547,7 +1547,18 @@ void GridSection::initSpatialReference()
   try
   {
     if (mGridDefinition != nullptr)
-      mGridDefinition->initSpatialReference();
+    {
+      try
+      {
+        mGridDefinition->initSpatialReference();
+      }
+      catch (...)
+      {
+        // The unfinished spatial reference must not stay in the cache
+        mGridDefinition->removeSpatialReference();
+        throw;
+      }
+    }
   }
   catch (...)
   {
