@@ -463,3 +463,36 @@ BOOST_AUTO_TEST_CASE(unknown_message_index)
         BOOST_TEST(gf.getMessageByIndex(0) == msg);
       });
 }
+
+// GRIB1 second order packing: group lengths whose sum overflows 32 bits must be rejected. Two
+// groups of 0x80000000 values without second order values used to be written far past the values.
+
+BOOST_AUTO_TEST_CASE(grib1_second_order_group_lengths_overflow)
+{
+  requireFixture(CONFIG);
+
+  std::ifstream in(DIR + "/grib1_regular_ll_second_order.grib", std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() == 420U);
+
+  // The data section starts at 92 and its packed data (octet 22) at 113: no bits for the widths,
+  // 32 bits for the lengths, and the lengths of the three groups at octet NL = 34
+  const std::size_t data = 92 + 21;
+  BOOST_TEST_REQUIRE(int(grib[data + 1]) == 7);
+  BOOST_TEST_REQUIRE(int(grib[data + 3]) == 34);
+  grib[data] = 0;
+  grib[data + 1] = 32;
+  const unsigned char lengths[12] = {0x80, 0, 0, 0, 0x80, 0, 0, 0, 0, 0, 0, 0};
+  for (int i = 0; i < 12; i++)
+    grib[data + 12 + i] = static_cast<char>(lengths[i]);
+
+  TempFile tmp(grib, "grib1secondorder");
+  GRID::GridFile gf;
+  gf.read(tmp.name());
+  auto *msg = gf.getMessageByIndex(0);
+  BOOST_TEST_REQUIRE(msg != nullptr);
+  // A decoding error is printed and no values are returned
+  T::ParamValue_vec values;
+  msg->getGridValueVector(values);
+  BOOST_TEST(values.empty());
+}

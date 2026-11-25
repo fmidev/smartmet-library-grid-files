@@ -486,7 +486,7 @@ void SecondOrderPacking::decodeValues_SPD(
     uint widthOfLengths = 0;
     uint NL = 0;
     uint widthOfSPD = 0;
-    uint totalLength = 0;
+    std::size_t totalLength = 0;  // 64 bits: the sum of the 32 bit lengths must not wrap
 
     // Validate the (attacker-controllable) descriptors before allocating. The group arrays
     // used to be stack VLAs sized by numberOfGroups, and SPD by orderOfSPD; a crafted GRIB1
