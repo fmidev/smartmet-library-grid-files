@@ -496,3 +496,37 @@ BOOST_AUTO_TEST_CASE(grib1_second_order_group_lengths_overflow)
   msg->getGridValueVector(values);
   BOOST_TEST(values.empty());
 }
+
+// IEEE packing: a bitmap shorter than the grid must be rejected as with the other packings. Here
+// the bitmap section has one octet of bitmap for 192 grid points, and the rest of the "bitmap"
+// used to be read from the data section which follows it.
+
+BOOST_AUTO_TEST_CASE(grib2_ieee_short_bitmap)
+{
+  requireFixture(CONFIG);
+
+  std::ifstream in(DIR + "/grib2_regular_ll_bitmap_ieee.grib", std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() == 850U);
+
+  // Section 6 is at 155 and has 30 octets: keep its first seven
+  const std::size_t bms = 155;
+  BOOST_TEST_REQUIRE(int(grib[bms + 3]) == 30);
+  BOOST_TEST_REQUIRE(int(grib[bms + 4]) == 6);
+  grib.erase(bms + 7, 23);
+  grib[bms + 3] = 7;
+  const std::size_t length = grib.size();
+  grib[14] = static_cast<char>(length >> 8);
+  grib[15] = static_cast<char>(length & 0xFF);
+
+  TempFile tmp(grib, "grib2ieee");
+  GRID::GridFile gf;
+  gf.read(tmp.name());
+  auto *msg = gf.getMessageByIndex(0);
+  BOOST_TEST_REQUIRE(msg != nullptr);
+
+  // A decoding error is printed and no values are returned
+  T::ParamValue_vec values;
+  msg->getGridValueVector(values);
+  BOOST_TEST(values.empty());
+}

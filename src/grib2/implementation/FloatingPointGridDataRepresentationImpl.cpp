@@ -134,6 +134,14 @@ void FloatingPointGridDataRepresentationImpl::decodeValues(Message *message,T::P
     if (numOfValues == 0)
       return;
 
+    // The bitmap must have a bit for every grid point
+    if (bitmap != nullptr)
+    {
+      std::size_t bitmapSizeInBytes = message->getBitmapDataSizeInBytes();
+      if (bitmapSizeInBytes < (numOfValues + 7) / 8)
+        throw Fmi::Exception(BCP,"GRIB2 bitmap is too short for the declared value count!");
+    }
+
     decodedValues.clear();
     decodedValues.reserve(numOfValues);
 
