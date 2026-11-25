@@ -112,12 +112,18 @@ void LatLonImpl::init() const
       std::uint8_t flags = rs->getResolutionAndComponentFlags();
       if ((flags & 0x20) == 0  && mLatLon.getGrid()->getLongitudeOfLastGridPoint())
       {
-        // i direction increment not given
+        // i direction increment not given. The grid continues from its first point to the
+        // east, or to the west when scanned in the -i direction; the sign is set below.
         double endX = mEndX;
-        if (endX < mStartX)
+        if ((mLatLon.getScanningMode()->getScanningMode() & 0x80) != 0)
+        {
+          if (endX > mStartX)
+            endX -= 360;
+        }
+        else if (endX < mStartX)
           endX += 360;
         if (mNi > 1)
-          dx = (endX-mStartX)/(mNi-1);
+          dx = std::fabs(endX-mStartX)/(mNi-1);
       }
 
       if ((flags & 0x10) == 0 && mLatLon.getGrid()->getLatitudeOfLastGridPoint())

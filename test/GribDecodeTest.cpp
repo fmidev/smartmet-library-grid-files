@@ -1012,3 +1012,56 @@ BOOST_AUTO_TEST_CASE(grib1_rotated_latlon_increments_not_given)
         BOOST_TEST(msg2->getGridValueByGridPoint(dim.nx(), 0) == ParamValueMissing);
       });
 }
+
+// GRIB2 latlon grid scanned from east to west whose direction increments are not given: the
+// increments come from the first and last grid points
+
+BOOST_AUTO_TEST_CASE(grib2_east_to_west_increments_not_given)
+{
+  requireFixture(CONFIG);
+
+  const std::string fixture = DIR + "/grib2_regular_ll_east_to_west.grib";
+  std::ifstream in(fixture, std::ios::binary);
+  std::string grib((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  BOOST_TEST_REQUIRE(grib.size() > 120U);
+
+  // Section 3 follows the indicator (16 octets) and identification (21 octets) sections
+  const std::size_t gds = 37;
+  BOOST_TEST_REQUIRE(int(grib[gds + 4]) == 3);
+  BOOST_TEST_REQUIRE(int(grib[gds + 54]) == 0x30);
+  grib[gds + 54] = 0;              // octet 55: increments not given
+  for (int i = 63; i < 71; i++)    // octets 64-71: Di and Dj
+    grib[gds + i] = static_cast<char>(0xFF);
+
+  TempFile tmp(grib, "grib2eastwest");
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile original;
+        original.read(fixture);
+        GRID::GridFile patched;
+        patched.read(tmp.name());
+        auto *msg1 = original.getMessageByIndex(0);
+        auto *msg2 = patched.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg1 != nullptr);
+        BOOST_TEST_REQUIRE(msg2 != nullptr);
+
+        const auto dim = msg1->getGridDimensions();
+        std::size_t bad = 0;
+        for (uint j = 0; j < dim.ny(); j++)
+          for (uint i = 0; i < dim.nx(); i++)
+          {
+            double lat1 = 0, lon1 = 0, lat2 = 0, lon2 = 0;
+            BOOST_TEST_REQUIRE(msg1->getGridLatLonCoordinatesByGridPoint(i, j, lat1, lon1));
+            BOOST_TEST_REQUIRE(msg2->getGridLatLonCoordinatesByGridPoint(i, j, lat2, lon2));
+            if (std::fabs(lat1 - lat2) > 1e-6 || std::fabs(lon1 - lon2) > 1e-6)
+            {
+              if (bad++ < 3)
+                BOOST_ERROR("grid point (" << i << "," << j << "): " << lat2 << "," << lon2
+                                           << ", expected " << lat1 << "," << lon1);
+            }
+          }
+        BOOST_TEST(bad == 0U, bad << " grid points have wrong coordinates");
+      });
+}
