@@ -675,7 +675,14 @@ bool LatLonImpl::getGridPointByOriginalCoordinates(double x,double y,double& gri
     double aLat = y;
     double aLon = x;
 
-    if (aLon < mStartX)
+    // The grid continues from its first point to the east, or to the west when the
+    // points are scanned in the -i direction.
+    if (mDx < 0)
+    {
+      if (aLon > mStartX)
+        aLon -= 360;
+    }
+    else if (aLon < mStartX)
       aLon += 360;
 
     double latDiff = aLat - mStartY;

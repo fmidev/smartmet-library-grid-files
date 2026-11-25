@@ -250,6 +250,17 @@ std::vector<Case> cases()
   const auto ll = latlon(16, 12, 58.0, 18.0, 69.0, 33.0);
   const auto llNS = latlon(16, 12, 69.0, 18.0, 58.0, 33.0) + std::vector<Key>{{"jScansPositively", 0L}};
   const auto ll_jpos = std::vector<Key>{{"jScansPositively", 1L}};
+  // From east to west: the first grid point is the easternmost one
+  const std::vector<Key> llEW = {{"Ni", 16L},
+                                 {"Nj", 12L},
+                                 {"iScansNegatively", 1L},
+                                 {"jScansPositively", 1L},
+                                 {"latitudeOfFirstGridPointInDegrees", 58.0},
+                                 {"longitudeOfFirstGridPointInDegrees", 33.0},
+                                 {"latitudeOfLastGridPointInDegrees", 69.0},
+                                 {"longitudeOfLastGridPointInDegrees", 18.0},
+                                 {"iDirectionIncrementInDegrees", 1.0},
+                                 {"jDirectionIncrementInDegrees", 1.0}};
 
   // Gaussian N=8 (16 latitudes); 81.650591 is the northernmost Gaussian latitude for N=8
   const double gglat = 81.650591;
@@ -292,6 +303,8 @@ std::vector<Case> cases()
 
   // Scanning modes and bitmap
   ret.push_back({"grib2_regular_ll_north_to_south", "regular_ll_sfc_grib2", T2_GRIB2 + llNS,
+                 "grid_simple"});
+  ret.push_back({"grib2_regular_ll_east_to_west", "regular_ll_sfc_grib2", T2_GRIB2 + llEW,
                  "grid_simple"});
   ret.push_back({"grib2_regular_ll_bitmap", "regular_ll_sfc_grib2", T2_GRIB2 + ll_jpos + ll,
                  "grid_simple", 16, true});
@@ -500,6 +513,8 @@ std::vector<Case> cases()
                  T2_GRIB2 + ll_jpos + ll + std::vector<Key>{{"decimalScaleFactor", -1L}},
                  "grid_simple"});
   ret.push_back({"grib1_regular_ll_north_to_south", "regular_ll_sfc_grib1", T2_GRIB1 + llNS,
+                 "grid_simple"});
+  ret.push_back({"grib1_regular_ll_east_to_west", "regular_ll_sfc_grib1", T2_GRIB1 + llEW,
                  "grid_simple"});
   ret.push_back({"grib1_regular_ll_bitmap", "regular_ll_sfc_grib1", T2_GRIB1 + ll_jpos + ll,
                  "grid_simple", 16, true});
