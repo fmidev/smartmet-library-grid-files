@@ -103,6 +103,7 @@ class GridDefinition
     virtual bool                reverseXDirection() const;
     virtual bool                reverseYDirection() const;
     virtual void                initSpatialReference();
+    void                        removeSpatialReference();
     virtual void                setGridGeometryId(T::GeometryId geometryId);
 
     virtual bool                getProperty(uint propertyId,Int64& value);
