@@ -221,3 +221,28 @@ BOOST_AUTO_TEST_CASE(long_geometry_definition)
         BOOST_TEST(def2->getGridDimensions().ny() == 12U);
       });
 }
+
+// A geometry definition whose spatial reference cannot be made (here because of the axes of the
+// Earth) must fail every time: the unfinished spatial reference of the first attempt must not be
+// found in the cache by the next attempt
+
+BOOST_DATA_TEST_CASE(failed_spatial_reference_is_not_cached,
+                     bdata::make({"1;99998;badlatlon;17;13;18;58;1;1;+x+y;-1;-1;d;",
+                                  "2;99997;badrotated;17;13;-8;-6;1;1;+x+y;0;-30;0;-1;-1;d;"}),
+                     def)
+{
+  for (int attempt = 1; attempt <= 2; attempt++)
+  {
+    BOOST_TEST_CONTEXT("attempt " << attempt)
+    {
+      BOOST_CHECK_THROW(
+          std::unique_ptr<GRIB1::GridDefinition>(
+              Identification::gridDef.createGrib1GridDefinition(def)),
+          Fmi::Exception);
+      BOOST_CHECK_THROW(
+          std::unique_ptr<GRIB2::GridDefinition>(
+              Identification::gridDef.createGrib2GridDefinition(def)),
+          Fmi::Exception);
+    }
+  }
+}

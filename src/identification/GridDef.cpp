@@ -3588,6 +3588,31 @@ void GridDef::loadGeometryDefinitions(const char *filename)
 
 namespace
 {
+/*! \brief Initializes the spatial reference of a new grid definition. The spatial reference is
+    added into the shared cache before it is ready, so when the initialization fails the
+    unfinished one is removed from the cache: the next definition of the same grid must not get
+    it. The grid definition is deleted, because the caller does not get it.
+*/
+
+template <typename GridDefinitionType>
+void initSpatialReference(GridDefinitionType *def)
+{
+  try
+  {
+    def->initSpatialReference();
+  }
+  catch (...)
+  {
+    def->removeSpatialReference();
+    delete def;
+    throw;
+  }
+}
+
+
+
+
+
 /*! \brief Creates the GRIB1 LatLon grid definition from the CSV fields. */
 
 GRIB1::GridDefinition* createGrib1LatLon(char *field[],uint c,GeometryNames& geometryNames)
@@ -3668,7 +3693,7 @@ GRIB1::GridDefinition* createGrib1LatLon(char *field[],uint c,GeometryNames& geo
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def1->setEarthSemiMajor(earthSemiMajor);
   def1->setEarthSemiMinor(earthSemiMinor);
-  def1->initSpatialReference();
+  initSpatialReference(def1);
   def1->countHash();
 
   return def1;
@@ -3765,7 +3790,7 @@ GRIB1::GridDefinition* createGrib1RotatedLatLon(char *field[],uint c,GeometryNam
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def1->setEarthSemiMajor(earthSemiMajor);
   def1->setEarthSemiMinor(earthSemiMinor);
-  def1->initSpatialReference();
+  initSpatialReference(def1);
   def1->countHash();
 
   return def1;
@@ -3848,7 +3873,7 @@ GRIB1::GridDefinition* createGrib1RotatedLatLon(char *field[],uint c,GeometryNam
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   //def1->setEarthSemiMajor(earthSemiMajor);
   //def1->setEarthSemiMinor(earthSemiMinor);
-  def1->initSpatialReference();
+  initSpatialReference(def1);
   def1->countHash();
 
   return def1;
@@ -3912,7 +3937,7 @@ GRIB1::GridDefinition* createGrib1PolarStereographic(char *field[],uint c,Geomet
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def1->setEarthSemiMajor(earthSemiMajor);
   def1->setEarthSemiMinor(earthSemiMinor);
-  def1->initSpatialReference();
+  initSpatialReference(def1);
   def1->countHash();
 
   return def1;
@@ -3979,7 +4004,7 @@ GRIB1::GridDefinition* createGrib1LambertConformal(char *field[],uint c,Geometry
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def1->setEarthSemiMajor(earthSemiMajor);
   def1->setEarthSemiMinor(earthSemiMinor);
-  def1->initSpatialReference();
+  initSpatialReference(def1);
   def1->countHash();
 
   return def1;
@@ -4219,7 +4244,7 @@ GRIB2::GridDefinition* createGrib2LatLon(char *field[],uint c,GeometryNames& geo
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def2->setEarthSemiMajor(earthSemiMajor);
   def2->setEarthSemiMinor(earthSemiMinor);
-  def2->initSpatialReference();
+  initSpatialReference(def2);
   def2->countHash();
 
   return def2;
@@ -4313,7 +4338,7 @@ GRIB2::GridDefinition* createGrib2RotatedLatLon(char *field[],uint c,GeometryNam
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def2->setEarthSemiMajor(earthSemiMajor);
   def2->setEarthSemiMinor(earthSemiMinor);
-  def2->initSpatialReference();
+  initSpatialReference(def2);
   def2->countHash();
   //printf("%s\n",str);
   //std::string s = def2->getGridGeometryString();
@@ -4386,7 +4411,7 @@ GRIB2::GridDefinition* createGrib2TransverseMercator(char *field[],uint c,Geomet
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def2->setEarthSemiMajor(earthSemiMajor);
   def2->setEarthSemiMinor(earthSemiMinor);
-  def2->initSpatialReference();
+  initSpatialReference(def2);
   def2->countHash();
 
   double xx = 0;
@@ -4475,7 +4500,7 @@ GRIB2::GridDefinition* createGrib2PolarStereographic(char *field[],uint c,Geomet
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def2->setEarthSemiMajor(earthSemiMajor);
   def2->setEarthSemiMinor(earthSemiMinor);
-  def2->initSpatialReference();
+  initSpatialReference(def2);
   def2->countHash();
   return def2;
 }
@@ -4557,7 +4582,7 @@ GRIB2::GridDefinition* createGrib2LambertConformal(char *field[],uint c,Geometry
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def2->setEarthSemiMajor(earthSemiMajor);
   def2->setEarthSemiMinor(earthSemiMinor);
-  def2->initSpatialReference();
+  initSpatialReference(def2);
   def2->countHash();
 
   return def2;
@@ -4617,7 +4642,7 @@ GRIB2::GridDefinition* createGrib2LambertAzimuthalEqualArea(char *field[],uint c
   geometryNames.insert(std::pair<uint,std::string>(geometryId,geometryName));
   def2->setEarthSemiMajor(earthSemiMajor);
   def2->setEarthSemiMinor(earthSemiMinor);
-  def2->initSpatialReference();
+  initSpatialReference(def2);
   def2->countHash();
 
   //std::string s = def2->getGridGeometryString();
