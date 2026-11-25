@@ -5276,10 +5276,29 @@ void originalPolygonToGridPoints(const Message& message,const std::vector<T::Coo
 
 /*! \brief Adds the values of the grid points with their latlon coordinates. */
 
-void addLatLonGridValues(const Message& message,std::vector<T::Point>& gridPoints,T::GridValueList& valueList)
+/*! \brief Returns the values of the grid points with the value modification. */
+
+void getModifiedGridValuesByPointList(const Message& message,std::vector<T::Point>& gridPoints,uint modificationOperation,double_vec& modificationParameters,T::ParamValue_vec& values)
+{
+  if (modificationOperation == 0)
+  {
+    message.getGridValuesByPointList(gridPoints,values);
+    return;
+  }
+
+  values.reserve(gridPoints.size());
+  for (auto& gridPoint : gridPoints)
+    values.emplace_back(message.getGridValueByGridPoint(gridPoint.x(),gridPoint.y(),modificationOperation,modificationParameters));
+}
+
+
+
+
+
+void addLatLonGridValues(const Message& message,std::vector<T::Point>& gridPoints,uint modificationOperation,double_vec& modificationParameters,T::GridValueList& valueList)
 {
   T::ParamValue_vec values;
-  message.getGridValuesByPointList(gridPoints,values);
+  getModifiedGridValuesByPointList(message,gridPoints,modificationOperation,modificationParameters,values);
 
   uint sz1 = gridPoints.size();
   uint sz2 = values.size();
@@ -5312,10 +5331,10 @@ void addLatLonGridValues(const Message& message,std::vector<T::Point>& gridPoint
 
 /*! \brief Adds the values of the grid points with their grid coordinates. */
 
-void addGridPointValues(const Message& message,std::vector<T::Point>& gridPoints,T::GridValueList& valueList)
+void addGridPointValues(const Message& message,std::vector<T::Point>& gridPoints,uint modificationOperation,double_vec& modificationParameters,T::GridValueList& valueList)
 {
   T::ParamValue_vec values;
-  message.getGridValuesByPointList(gridPoints,values);
+  getModifiedGridValuesByPointList(message,gridPoints,modificationOperation,modificationParameters,values);
 
   uint sz1 = gridPoints.size();
   uint sz2 = values.size();
@@ -5339,10 +5358,10 @@ void addGridPointValues(const Message& message,std::vector<T::Point>& gridPoints
 
 /*! \brief Adds the values of the grid points with their original coordinates. */
 
-void addOriginalGridValues(const Message& message,std::vector<T::Point>& gridPoints,T::GridValueList& valueList)
+void addOriginalGridValues(const Message& message,std::vector<T::Point>& gridPoints,uint modificationOperation,double_vec& modificationParameters,T::GridValueList& valueList)
 {
   T::ParamValue_vec values;
-  message.getGridValuesByPointList(gridPoints,values);
+  getModifiedGridValuesByPointList(message,gridPoints,modificationOperation,modificationParameters,values);
 
   uint sz1 = gridPoints.size();
   uint sz2 = values.size();
@@ -5415,7 +5434,7 @@ void Message::getGridValuesByPointList(std::vector<T::Point>& gridPoints,T::Para
 
 /*! \brief Returns grid point values inside the given polygon with value modification. */
 
-void Message::getGridValueListByPolygon(T::CoordinateType coordinateType,std::vector<T::Coordinate>& polygonPoints,uint /*modificationOperation*/,double_vec& /*modificationParameters*/,T::GridValueList& valueList) const
+void Message::getGridValueListByPolygon(T::CoordinateType coordinateType,std::vector<T::Coordinate>& polygonPoints,uint modificationOperation,double_vec& modificationParameters,T::GridValueList& valueList) const
 {
   FUNCTION_TRACE
   try
@@ -5435,7 +5454,7 @@ void Message::getGridValueListByPolygon(T::CoordinateType coordinateType,std::ve
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygon(cols,rows,newPolygonPoints,gridPoints);
 
-        addLatLonGridValues(*this,gridPoints,valueList);
+        addLatLonGridValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
 
@@ -5449,7 +5468,7 @@ void Message::getGridValueListByPolygon(T::CoordinateType coordinateType,std::ve
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygon(k*cols,rows,polygonPoints,gridPoints);
 
-        addGridPointValues(*this,gridPoints,valueList);
+        addGridPointValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
 
@@ -5462,7 +5481,7 @@ void Message::getGridValueListByPolygon(T::CoordinateType coordinateType,std::ve
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygon(cols,rows,newPolygonPoints,gridPoints);
 
-        addOriginalGridValues(*this,gridPoints,valueList);
+        addOriginalGridValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
       default:
@@ -5508,7 +5527,7 @@ void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std
 
 /*! \brief Returns grid point values inside the given polygon path with value modification. */
 
-void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std::vector<std::vector<T::Coordinate>>& polygonPath,uint /*modificationOperation*/,double_vec& /*modificationParameters*/,T::GridValueList& valueList) const
+void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std::vector<std::vector<T::Coordinate>>& polygonPath,uint modificationOperation,double_vec& modificationParameters,T::GridValueList& valueList) const
 {
   FUNCTION_TRACE
   try
@@ -5534,7 +5553,7 @@ void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygonPath(cols,rows,newPolygonPath,gridPoints);
 
-        addLatLonGridValues(*this,gridPoints,valueList);
+        addLatLonGridValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
 
@@ -5544,7 +5563,7 @@ void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygonPath(cols,rows,polygonPath,gridPoints);
 
-        addGridPointValues(*this,gridPoints,valueList);
+        addGridPointValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
 
@@ -5563,7 +5582,7 @@ void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygonPath(cols,rows,newPolygonPath,gridPoints);
 
-        addLatLonGridValues(*this,gridPoints,valueList);
+        addLatLonGridValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
       default:
@@ -5626,7 +5645,7 @@ void Message::getGridValueListByRectangle(T::CoordinateType coordinateType,doubl
       polygonPoints.emplace_back(x1,y2);
       polygonPoints.emplace_back(x1,y1);
 
-      getGridValueListByPolygon(coordinateType,polygonPoints,valueList);
+      getGridValueListByPolygon(coordinateType,polygonPoints,modificationOperation,modificationParameters,valueList);
     }
     else
     {

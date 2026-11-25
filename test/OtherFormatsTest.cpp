@@ -25,6 +25,7 @@
 #include "TestCommon.h"
 #include "../src/common/AttributeList.h"
 #include "../src/grid/GridFile.h"
+#include "../src/grid/GridValueList.h"
 #include "../src/grid/Message.h"
 #include "../src/identification/GridDef.h"
 #include "../src/common/Dimensions.h"
@@ -439,6 +440,76 @@ BOOST_AUTO_TEST_CASE(netcdf_isolines_by_own_geometry_with_an_operation)
           BOOST_TEST_REQUIRE(bands.size() == 1U);
           BOOST_TEST(!bands[0].empty() == (value == 375.0),
                      "isoband " << value << " has " << bands[0].size() << " bytes");
+        }
+      });
+}
+
+// The values inside a polygon, a polygon path and a rectangle get the value modification, as the
+// values inside a circle do. The values of the first time step are 270...279.25.
+
+BOOST_AUTO_TEST_CASE(netcdf_values_inside_a_polygon_with_an_operation)
+{
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(NETCDF);
+        GRID::Message *m = gf.getMessageByIndex(0);
+
+        double_vec parameters = {100};
+        std::vector<T::Coordinate> polygon = {{0, 0}, {0, 2}, {2, 2}, {2, 0}, {0, 0}};
+
+        for (auto type :
+             {T::CoordinateTypeValue::GRID_COORDINATES, T::CoordinateTypeValue::LATLON_COORDINATES,
+              T::CoordinateTypeValue::ORIGINAL_COORDINATES})
+        {
+          // The same corners as coordinates of the requested type
+          std::vector<T::Coordinate> corners;
+          for (const auto &p : polygon)
+          {
+            double lat = 0, lon = 0;
+            BOOST_TEST_REQUIRE(m->getGridLatLonCoordinatesByGridPoint(p.x(), p.y(), lat, lon));
+            if (type == T::CoordinateTypeValue::GRID_COORDINATES)
+              corners.emplace_back(p);
+            else
+              corners.emplace_back(lon, lat);
+          }
+          std::vector<std::vector<T::Coordinate>> cornerPath = {corners};
+
+          const double x1 = corners[0].x(), y1 = corners[0].y();
+          const double x2 = corners[2].x(), y2 = corners[2].y();
+
+          T::GridValueList plain[4], modified[4];
+          m->getGridValueListByPolygon(type, corners, plain[0]);
+          m->getGridValueListByPolygon(type, corners, GRID::Operation::ADD, parameters, modified[0]);
+          m->getGridValueListByPolygonPath(type, cornerPath, plain[1]);
+          m->getGridValueListByPolygonPath(type, cornerPath, GRID::Operation::ADD, parameters,
+                                           modified[1]);
+          for (int i = 2; i < 4; i++)
+          {
+            const bool gridRectangle = (i == 3);
+            m->getGridValueListByRectangle(type, x1, y1, x2, y2, gridRectangle, plain[i]);
+            m->getGridValueListByRectangle(type, x1, y1, x2, y2, gridRectangle, GRID::Operation::ADD,
+                                           parameters, modified[i]);
+          }
+
+          for (int i = 0; i < 4; i++)
+          {
+            BOOST_TEST_CONTEXT("coordinate type " << int(type) << " list " << i)
+            {
+              BOOST_TEST_REQUIRE(plain[i].getLength() >= 4U);
+              BOOST_TEST_REQUIRE(modified[i].getLength() == plain[i].getLength());
+              for (uint t = 0; t < plain[i].getLength(); t++)
+              {
+                T::GridValue *a = plain[i].getGridValuePtrByIndex(t);
+                T::GridValue *b = modified[i].getGridValuePtrByIndex(t);
+                BOOST_TEST(a->mValue >= 270);
+                BOOST_TEST(b->mValue == a->mValue + 100, boost::test_tools::tolerance(1e-4));
+                BOOST_TEST(b->mX == a->mX);
+                BOOST_TEST(b->mY == a->mY);
+              }
+            }
+          }
         }
       });
 }
