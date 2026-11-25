@@ -32,6 +32,7 @@
 #include <utility>
 #include "TestCommon.h"
 #include "../src/grid/GridFile.h"
+#include "../src/grid/GridValueList.h"
 #include "../src/grid/Message.h"
 #include "../src/grib1/Message.h"
 #include "../src/grib1/ProductSection.h"
@@ -913,5 +914,47 @@ BOOST_AUTO_TEST_CASE(value_modification_operations)
           value = std::ceil(value);
         BOOST_TEST(ceiling == raw2, boost::test_tools::per_element());
         BOOST_TEST(msg2->getGridValueByGridPoint(0, 0, GRID::Operation::CEIL, none) == 270);
+      });
+}
+
+// The grid values inside a polygon path given in original coordinates are returned with their
+// original coordinates (metres on a Lambert grid), as those inside a single polygon are
+
+BOOST_AUTO_TEST_CASE(polygon_path_in_original_coordinates)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib2_lambert.grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        std::vector<T::Coordinate> polygon;
+        for (auto p : {std::pair<int, int>{0, 0}, {0, 2}, {2, 2}, {2, 0}, {0, 0}})
+        {
+          double x = 0, y = 0;
+          BOOST_TEST_REQUIRE(msg->getGridOriginalCoordinatesByGridPoint(p.first, p.second, x, y));
+          polygon.emplace_back(x, y);
+        }
+        std::vector<std::vector<T::Coordinate>> path = {polygon};
+
+        T::GridValueList byPolygon, byPath;
+        msg->getGridValueListByPolygon(T::CoordinateTypeValue::ORIGINAL_COORDINATES, polygon,
+                                       byPolygon);
+        msg->getGridValueListByPolygonPath(T::CoordinateTypeValue::ORIGINAL_COORDINATES, path,
+                                           byPath);
+        BOOST_TEST_REQUIRE(byPolygon.getLength() >= 4U);
+        BOOST_TEST_REQUIRE(byPath.getLength() == byPolygon.getLength());
+        for (uint t = 0; t < byPolygon.getLength(); t++)
+        {
+          const T::GridValue *a = byPolygon.getGridValuePtrByIndex(t);
+          const T::GridValue *b = byPath.getGridValuePtrByIndex(t);
+          BOOST_TEST(b->mX == a->mX);
+          BOOST_TEST(b->mY == a->mY);
+          BOOST_TEST(b->mValue == a->mValue);
+        }
       });
 }

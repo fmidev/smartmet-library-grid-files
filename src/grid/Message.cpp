@@ -5582,7 +5582,7 @@ void Message::getGridValueListByPolygonPath(T::CoordinateType coordinateType,std
         std::vector<T::Point> gridPoints;
         getPointsInsidePolygonPath(cols,rows,newPolygonPath,gridPoints);
 
-        addLatLonGridValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
+        addOriginalGridValues(*this,gridPoints,modificationOperation,modificationParameters,valueList);
       }
       break;
       default:
