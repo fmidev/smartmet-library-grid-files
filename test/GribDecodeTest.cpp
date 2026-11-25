@@ -40,6 +40,7 @@
 #include "../src/grib1/implementation/LambertConformalImpl.h"
 #include "../src/grib2/Message.h"
 #include "../src/grib2/ProductSection.h"
+#include "../src/grib2/RepresentationSection.h"
 #include "../src/grib2/Properties.h"
 #include "../src/grib2/implementation/TransverseMercatorImpl.h"
 #include "../src/grib2/definition/ScanningModeSettings.h"
@@ -1063,5 +1064,60 @@ BOOST_AUTO_TEST_CASE(grib2_east_to_west_increments_not_given)
             }
           }
         BOOST_TEST(bad == 0U, bad << " grid points have wrong coordinates");
+      });
+}
+
+// The GRIB2 simple packing encoder must write values which decode back, also with a decimal scale
+// factor (the reference value is the smallest value scaled by 10^D) and when the number of bits
+// is chosen by the encoder
+
+BOOST_AUTO_TEST_CASE(grib2_simple_packing_round_trip)
+{
+  struct Case
+  {
+    const char *name;
+    int decimalScale;
+    int bits;  // 0 = chosen by the encoder
+    std::vector<float> values;
+  };
+  const Case cases[] = {{"D=0", 0, 16, {250, 251, 260, 300}},
+                        {"D=1", 1, 12, {250, 250.5, 260.1, 300}},
+                        {"D=1 negative values", 1, 16, {-5, -4.5, 0, 3.2}},
+                        {"D=-1", -1, 16, {100, 150, 200, 1000}},
+                        {"D=0 automatic bits", 0, 0, {0, 1, 2, 3, 4}},
+                        {"D=1 automatic bits", 1, 0, {1, 1.5, 2, 3.3}},
+                        {"D=1 constant field", 1, 0, {5.5, 5.5, 5.5}}};
+
+  withFmiErrors(
+      [&]
+      {
+        using namespace GRIB2;
+        for (const auto &c : cases)
+        {
+          BOOST_TEST_CONTEXT(c.name)
+          {
+            GRIB2::Message msg;
+            msg.setProperty(Property::RepresentationSection::RepresentationTemplateNumber,
+                            Int64(RepresentationSection::Template::GridDataRepresentation));
+            msg.setProperty(Property::RepresentationSection::Packing::BinaryScaleFactor, Int64(0));
+            msg.setProperty(Property::RepresentationSection::Packing::DecimalScaleFactor,
+                            Int64(c.decimalScale));
+            if (c.bits > 0)
+              msg.setProperty(Property::RepresentationSection::Packing::BitsPerValue, Int64(c.bits));
+
+            T::ParamValue_vec values(c.values.begin(), c.values.end());
+            msg.setGridValues(values);
+
+            auto section = msg.getRepresentationSection();
+            BOOST_TEST_REQUIRE(bool(section));
+            for (std::size_t i = 0; i < c.values.size(); i++)
+            {
+              T::ParamValue value = ParamValueMissing;
+              BOOST_TEST_REQUIRE(section->getValueByIndex(i, value));
+              BOOST_TEST(std::fabs(value - c.values[i]) < 1e-3,
+                         "value " << i << " is " << value << ", expected " << c.values[i]);
+            }
+          }
+        }
       });
 }

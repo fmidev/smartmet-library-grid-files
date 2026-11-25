@@ -489,7 +489,10 @@ void GridDataRepresentationImpl::encodeValues(Message *message,T::ParamValue_vec
     if (decimalScaleFactor)
       D = *decimalScaleFactor;
 
-    float referenceValue = minValue;
+    // The values are decoded as (R + X * 2^E) * 10^-D, so the reference value is the
+    // smallest value scaled by 10^D.
+
+    float referenceValue = minValue * std::pow(10.0, D);
     float R = referenceValue;
 
 
@@ -497,11 +500,18 @@ void GridDataRepresentationImpl::encodeValues(Message *message,T::ParamValue_vec
 
     if (!bitsPerValue)
     {
-      T::ParamValue diff = maxValue - minValue;
-      UInt64 valuesInRange = diff / std::pow(2.0, E);
+      // The biggest packed value must fit into the bits
 
-      while (C_UINT64(1 << bits) < valuesInRange)
+      double diff = C_DOUBLE(maxValue) - C_DOUBLE(minValue);
+      UInt64 valuesInRange = C_UINT64(std::ceil(diff * std::pow(10.0, D) / std::pow(2.0, E)));
+
+      while (bits < 63  &&  (C_UINT64(1) << bits) <= valuesInRange)
         bits++;
+
+      // A constant field is decoded as its reference value without the decimal scaling
+
+      if (bits == 0)
+        R = minValue;
     }
     else
     {
