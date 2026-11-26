@@ -406,16 +406,19 @@ void GridSection::read(MemoryReader& memoryReader)
       }
     }
 
-    if (mNumberOfVerticalCoordinateValues == 0  &&  mPvlLocation != 255)
+    // The list of the numbers of points in each row follows the vertical coordinates
+
+    auto d = getGridDimensions();
+    uint rows = 0;
+    if (d.getDimensions() == 2)
+      rows = d.ny();
+
+    auto plPos = rPos + mPvlLocation - 1 + 4*mNumberOfVerticalCoordinateValues;
+    if (mPvlLocation != 255  &&  rows > 0  &&  (mNumberOfVerticalCoordinateValues == 0  ||  plPos + 2*rows <= rPos + mSectionLength))
     {
-      memoryReader.setReadPosition(rPos + mPvlLocation - 1);
+      memoryReader.setReadPosition(plPos);
       std::vector<std::uint32_t> rowPositions;
       rowPositions.emplace_back(0);
-
-      auto d = getGridDimensions();
-      uint rows = 0;
-      if (d.getDimensions() == 2)
-        rows = d.ny();
 
       for (uint y=0; y<rows; y++)
       {

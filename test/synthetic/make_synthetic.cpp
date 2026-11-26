@@ -555,6 +555,12 @@ std::vector<Case> cases()
                  "grid_simple"});
   ret.push_back({"grib1_regular_gg", "regular_gg_sfc_grib1", T2_GRIB1 + regular_gg, "grid_simple"});
   ret.push_back({"grib1_reduced_gg", "reduced_gg_sfc_grib1", T2_GRIB1 + reduced_gg, "grid_simple"});
+  // Vertical coordinates before the list of the numbers of points in each row
+  ret.push_back({"grib1_reduced_gg_pv", "reduced_gg_sfc_grib1",
+                 T2_GRIB1 + reduced_gg +
+                     std::vector<Key>{{"PVPresent", 1L},
+                                      {"pv", std::vector<long>{0, 2000, 4000, 0, 1, 1}}},
+                 "grid_simple"});
 
   return ret;
 }

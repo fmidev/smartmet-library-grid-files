@@ -634,7 +634,7 @@ BOOST_AUTO_TEST_CASE(grib2_ieee_short_bitmap)
 // A reduced Gaussian grid has no column count, but it has a spatial reference
 
 BOOST_DATA_TEST_CASE(reduced_gaussian_proj4,
-                     bdata::make(std::vector<std::string>{"grib1_reduced_gg",
+                     bdata::make(std::vector<std::string>{"grib1_reduced_gg", "grib1_reduced_gg_pv",
                                                           "grib2_reduced_gg"}),
                      name)
 {
