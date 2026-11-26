@@ -13,6 +13,7 @@
 #include "../src/common/DataFetcher_network.h"
 #include "../src/common/GeneralFunctions.h"
 #include "../src/common/GraphFunctions.h"
+#include "../src/common/ImageFunctions.h"
 #include "../src/common/ImagePaint.h"
 #include "../src/common/Log.h"
 #include "../src/common/Typedefs.h"
@@ -243,4 +244,12 @@ BOOST_AUTO_TEST_CASE(bit_line_file_with_too_many_changes)
   BOOST_CHECK_EQUAL(line.getChangeCount(), 0U);
   BOOST_CHECK(!line.getBit(10));
   BOOST_CHECK(!line.isAllOnes());
+}
+
+// A failed write of a JPEG file is reported with an exception, the process must not exit
+
+BOOST_AUTO_TEST_CASE(jpeg_save_to_a_full_device)
+{
+  std::vector<uint> image(100 * 100, 0x123456);
+  BOOST_CHECK_THROW(jpeg_save("/dev/full", image.data(), 100, 100, 90), Fmi::Exception);
 }

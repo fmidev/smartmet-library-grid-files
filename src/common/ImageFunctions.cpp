@@ -113,6 +113,46 @@ uint argb(const char *colStr)
 // ********************************************* JPEG *********************************************************
 
 
+// ### Here's the extended error handler struct:
+
+struct my_error_mgr
+{
+  struct jpeg_error_mgr pub;  // ### "public" fields
+  jmp_buf setjmp_buffer;      // ### for return to caller
+};
+
+using my_error_ptr = struct my_error_mgr*;
+
+
+
+
+// ### Here's the routine that will replace the standard error_exit method:
+
+
+
+/*! \brief libjpeg error_exit replacement that prints the message and jumps to the setjmp recovery point. */
+
+[[noreturn]] METHODDEF(void) my_error_exit (j_common_ptr cinfo)
+{
+  // ### cinfo->err really points to a my_error_mgr struct, so coerce pointer
+
+  auto *myerr = (my_error_ptr) cinfo->err;
+
+  // ### Always display the message.
+  // ### We could postpone this until after returning, if we chose.
+
+  (*cinfo->err->output_message) (cinfo);
+
+  // ### Return control to the setjmp point
+
+  // NOLINTNEXTLINE(cert-err52-cpp): libpng/libjpeg report errors with longjmp
+  longjmp(myerr->setjmp_buffer, 1);
+}
+
+
+
+
+
 /*! \brief Writes a 32-bit pixel buffer to disk as a JPEG file at the given quality. */
 
 void jpeg_save(const char *filename, const uint *image, int image_height,int image_width, int quality)
@@ -137,16 +177,33 @@ void jpeg_save(const char *filename, const uint *image, int image_height,int ima
     }
 
     struct jpeg_compress_struct cinfo{};
-    struct jpeg_error_mgr jerr{};
-    FILE * outfile = nullptr;
+    struct my_error_mgr jerr{};
+    FILE * volatile outfile = nullptr;  // ### Set after setjmp
     JSAMPROW row_pointer[1];
     int row_stride = 0;
 
-    cinfo.err = jpeg_std_error(&jerr);
+    // ### The default error handler of libjpeg calls exit()
+
+    cinfo.err = jpeg_std_error(&jerr.pub);
+    jerr.pub.error_exit = my_error_exit;
+
+    // NOLINTNEXTLINE(cert-err52-cpp): libjpeg reports errors with longjmp
+    if (setjmp(jerr.setjmp_buffer))
+    {
+      jpeg_destroy_compress(&cinfo);
+      if (outfile != nullptr)
+        (void)fclose(outfile);
+
+      Fmi::Exception exception(BCP,"Cannot write the JPG file!");
+      exception.addParameter("Filename",filename);
+      throw exception;
+    }
+
     jpeg_create_compress(&cinfo);
 
     if ((outfile = fopen(filename, "wbe")) == nullptr)
     {
+      jpeg_destroy_compress(&cinfo);
       Fmi::Exception exception(BCP,"Cannot create the JPG file!");
       exception.addParameter("Filename",filename);
       throw exception;
@@ -188,41 +245,6 @@ void jpeg_save(const char *filename, const uint *image, int image_height,int ima
 
 
 
-// ### Here's the extended error handler struct:
-
-struct my_error_mgr
-{
-  struct jpeg_error_mgr pub;  // ### "public" fields
-  jmp_buf setjmp_buffer;      // ### for return to caller
-};
-
-using my_error_ptr = struct my_error_mgr*;
-
-
-
-
-// ### Here's the routine that will replace the standard error_exit method:
-
-
-
-/*! \brief libjpeg error_exit replacement that prints the message and jumps to the setjmp recovery point. */
-
-[[noreturn]] METHODDEF(void) my_error_exit (j_common_ptr cinfo)
-{
-  // ### cinfo->err really points to a my_error_mgr struct, so coerce pointer
-
-  auto *myerr = (my_error_ptr) cinfo->err;
-
-  // ### Always display the message.
-  // ### We could postpone this until after returning, if we chose.
-
-  (*cinfo->err->output_message) (cinfo);
-
-  // ### Return control to the setjmp point
-
-  // NOLINTNEXTLINE(cert-err52-cpp): libpng/libjpeg report errors with longjmp
-  longjmp(myerr->setjmp_buffer, 1);
-}
 
 
 
