@@ -3262,9 +3262,11 @@ void readEofLines(const char *filename,uint numberOfLines,std::vector<std::strin
 {
   try
   {
-    std::size_t fSize = getFileSize(filename);
-    if (fSize <= 0)
+    Int64 size = getFileSize(filename);
+    if (size <= 0)
       return;
+
+    std::size_t fSize = C_UINT64(size);
 
     FILE *file = fopen(filename,"re");
     if (file == nullptr)

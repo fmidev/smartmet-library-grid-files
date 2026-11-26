@@ -105,6 +105,15 @@ BOOST_AUTO_TEST_CASE(read_eof_lines_of_a_big_file)
   }
 }
 
+// A missing file has no lines (getFileSize returns -1 for it)
+
+BOOST_AUTO_TEST_CASE(read_eof_lines_of_a_missing_file)
+{
+  std::vector<std::string> lines;
+  BOOST_CHECK_NO_THROW(readEofLines("/nonexistent/gridfilestest/missing.log", 10, lines));
+  BOOST_CHECK(lines.empty());
+}
+
 // writeBits accepts up to 64 bits
 
 BOOST_AUTO_TEST_CASE(write_more_than_32_bits)
