@@ -121,7 +121,7 @@ int XmlElement::getTagNameAndType(const char *data,char *name,const ParameterLis
       if (startName >= 0  &&  (data[c] == '>' || data[c] == ' '))
       {
         int len = c - startName;
-        if (data[c-1] == '/')
+        if (data[c-1] == '/'  &&  len > 0)
         {
           type = 3;
           len--;

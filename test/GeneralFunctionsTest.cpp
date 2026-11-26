@@ -13,6 +13,7 @@
 #include "../src/common/GraphFunctions.h"
 #include "../src/common/ImagePaint.h"
 #include "../src/common/Typedefs.h"
+#include "../src/common/XmlElement.h"
 
 using namespace SmartMet;
 
@@ -186,4 +187,16 @@ BOOST_AUTO_TEST_CASE(streamline_image_with_zero_maximum_length)
   getStreamlineImage(direction.data(), nullptr, image.data(), width, height, 5, 5, 2, 0, 0, 1,
                      0x000000, 0xFFFFFF, 0);
   BOOST_CHECK_EQUAL(image.size(), 100U);
+}
+
+// An end tag without a name ("</>") in an XML listing must not crash the parser
+
+BOOST_AUTO_TEST_CASE(xml_end_tag_without_a_name)
+{
+  const char* xml = "<a><b>x</b></></a>";
+  XmlElement root(xml, strlen(xml));
+  BOOST_REQUIRE_EQUAL(root.elementList.size(), 1U);
+  BOOST_CHECK_EQUAL(root.elementList[0]->tag, "a");
+  BOOST_REQUIRE_EQUAL(root.elementList[0]->elementList.size(), 1U);
+  BOOST_CHECK_EQUAL(root.elementList[0]->elementList[0]->value, "x");
 }
