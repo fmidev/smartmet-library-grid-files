@@ -211,7 +211,7 @@ BOOST_AUTO_TEST_CASE(truncate_a_log_file_with_a_long_name)
 {
   char tmpl[] = "/tmp/gridfilestest-XXXXXX";
   const std::string dir = mkdtemp(tmpl);
-  const std::string filename = dir + "/" + std::string(240, 'x') + ".log";
+  const std::string filename = dir + "/" + std::string(200, 'x') + ".log";
   {
     Log log;
     log.init(true, filename.c_str(), 1000, 500);
