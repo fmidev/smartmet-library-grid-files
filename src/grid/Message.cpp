@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <initializer_list>
+#include <cstring>
 #include <memory>
 #include <optional>
 #include "../common/CoordinateConversions.h"
@@ -5784,17 +5785,44 @@ void Message::getGridValueVectorByCoordinateList(T::CoordinateType coordinateTyp
   {
     AutoThreadLock lock(&mThreadLock);
 
-    // ### Counting a hash value for the coordinates
+    // ### Counting a hash value for the coordinates and the value modification. The hash
+    // ### depends on the order of the values (a plain sum does not).
 
-    UInt64 hash = (C_UINT64(coordinateType) << 60) + (C_UINT64(areaInterpolationMethod) << 54);
-    uint sz = coordinates.size();
-    for (uint t=0; t<sz; t++)
-      hash += C_UINT64(coordinates[t].x()*100000+t) + C_UINT64(coordinates[t].y()*100000+t);
+    UInt64 hash = 0;
+    auto addToHash = [&hash](UInt64 value)
+    {
+      hash ^= value + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
+    };
+    auto addDoubleToHash = [&addToHash](double value)
+    {
+      UInt64 bits = 0;
+      memcpy(&bits,&value,sizeof(bits));
+      addToHash(bits);
+    };
+
+    addToHash(C_UINT64(coordinateType));
+    addToHash(C_UINT64(areaInterpolationMethod));
+    addToHash(C_UINT64(modificationOperation));
+    addToHash(modificationParameters.size());
+    for (auto p : modificationParameters)
+      addDoubleToHash(p);
+    addToHash(coordinates.size());
+    for (auto& c : coordinates)
+    {
+      addDoubleToHash(c.x());
+      addDoubleToHash(c.y());
+    }
+
+    // Hash 0 is used for the whole grid (getGridValueVectorWithCaching)
+    if (hash == 0)
+      hash = 1;
 
     T::FileId fileId = getFileId();
     T::MessageIndex messageIndex = getMessageIndex();
 
-    // ### Searching data from the temporary cache
+    // ### Searching data from the temporary cache (only for registered files, files
+    // ### without a file id would share the entries)
+    if (fileId > 0)
     {
       AutoThreadLock lock(&tmpCacheThreadLock);
       for (auto& t : tmpValueCache)
@@ -5834,6 +5862,7 @@ void Message::getGridValueVectorByCoordinateList(T::CoordinateType coordinateTyp
 
     // ### Adding data into the temporary cache
 
+    if (fileId > 0)
     {
       AutoThreadLock lock(&tmpCacheThreadLock);
       tmpValueCachePos++;

@@ -1404,3 +1404,76 @@ BOOST_AUTO_TEST_CASE(grib1_albers_projection)
         BOOST_TEST(wkt.find("PARAMETER[\"longitude_of_center\",15]") != std::string::npos, wkt);
       });
 }
+
+// The temporary value cache of getGridValueVectorByCoordinateList must not return the values of
+// another file, of another value modification or of another coordinate list
+
+BOOST_AUTO_TEST_CASE(coordinate_list_value_cache_key)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        const short linear = T::AreaInterpolationMethod::Linear;
+        double_vec none;
+        double_vec ten = {10};
+
+        // Uncached reference values
+        auto direct = [&](GRID::Message *msg, std::vector<T::Coordinate> coordinates,
+                          uint operation, double_vec &parameters)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVectorByLatLonCoordinateList(coordinates, linear, operation,
+                                                        parameters, values);
+          return values;
+        };
+        auto cached = [&](GRID::Message *msg, std::vector<T::Coordinate> coordinates,
+                          uint operation, double_vec &parameters)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVectorByCoordinateList(T::CoordinateTypeValue::LATLON_COORDINATES,
+                                                  coordinates, linear, operation, parameters,
+                                                  values);
+          return values;
+        };
+
+        const std::vector<T::Coordinate> coords = {T::Coordinate(20.3, 60.2),
+                                                   T::Coordinate(21.4, 61.7)};
+        const std::vector<T::Coordinate> swapped = {T::Coordinate(21.4, 60.2),
+                                                    T::Coordinate(20.3, 61.7)};
+
+        // Two files read locally: no file ids
+        GRID::GridFile gfA;
+        gfA.read(DIR + "/grib1_regular_ll.grib");
+        GRID::GridFile gfB;
+        gfB.read(DIR + "/grib1_regular_ll_negative_decimal_scale.grib");
+        auto *msgA = gfA.getMessageByIndex(0);
+        auto *msgB = gfB.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msgA != nullptr);
+        BOOST_TEST_REQUIRE(msgB != nullptr);
+        BOOST_TEST_REQUIRE((direct(msgA, coords, 0, none) != direct(msgB, coords, 0, none)));
+
+        BOOST_TEST(cached(msgA, coords, 0, none) == direct(msgA, coords, 0, none),
+                   boost::test_tools::per_element());
+        BOOST_TEST(cached(msgB, coords, 0, none) == direct(msgB, coords, 0, none),
+                   boost::test_tools::per_element());
+
+        // A registered file: the cache is used
+        GRID::GridFile gfC;
+        gfC.read(DIR + "/grib1_regular_ll_bitmap.grib");
+        gfC.setFileId(987654321);
+        auto *msgC = gfC.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msgC != nullptr);
+
+        BOOST_TEST(cached(msgC, coords, GRID::Operation::ADD, ten) ==
+                       direct(msgC, coords, GRID::Operation::ADD, ten),
+                   boost::test_tools::per_element());
+        BOOST_TEST(cached(msgC, coords, 0, none) == direct(msgC, coords, 0, none),
+                   boost::test_tools::per_element());
+
+        BOOST_TEST_REQUIRE((direct(msgC, coords, 0, none) != direct(msgC, swapped, 0, none)));
+        BOOST_TEST(cached(msgC, swapped, 0, none) == direct(msgC, swapped, 0, none),
+                   boost::test_tools::per_element());
+      });
+}
