@@ -2172,10 +2172,14 @@ std::string GridDefinition::getProj4()
     double lat[4] = {0};
     double lon[4] = {0};
 
-    getGridLatLonCoordinatesByGridPoint(0,0,lat[0],lon[0]);
-    getGridLatLonCoordinatesByGridPoint(d.nx()-1,0,lat[1],lon[1]);
-    getGridLatLonCoordinatesByGridPoint(0,d.ny()-1,lat[2],lon[2]);
-    getGridLatLonCoordinatesByGridPoint(d.nx()-1,d.ny()-1,lat[3],lon[3]);
+    // A reduced grid (rows of different lengths) has no column count and no corners
+    if (d.getDimensions() >= 2)
+    {
+      getGridLatLonCoordinatesByGridPoint(0,0,lat[0],lon[0]);
+      getGridLatLonCoordinatesByGridPoint(d.nx()-1,0,lat[1],lon[1]);
+      getGridLatLonCoordinatesByGridPoint(0,d.ny()-1,lat[2],lon[2]);
+      getGridLatLonCoordinatesByGridPoint(d.nx()-1,d.ny()-1,lat[3],lon[3]);
+    }
 
     std::string proj4;
     auto sr = getSpatialReference();

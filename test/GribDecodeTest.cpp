@@ -546,3 +546,26 @@ BOOST_AUTO_TEST_CASE(grib2_ieee_short_bitmap)
   msg->getGridValueVector(values);
   BOOST_TEST(values.empty());
 }
+
+// A reduced Gaussian grid has no column count, but it has a spatial reference
+
+BOOST_DATA_TEST_CASE(reduced_gaussian_proj4,
+                     bdata::make(std::vector<std::string>{"grib1_reduced_gg", "grib1_reduced_gg_pv",
+                                                          "grib2_reduced_gg"}),
+                     name)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        std::string proj4;
+        BOOST_CHECK_NO_THROW(proj4 = msg->getProj4());
+        BOOST_TEST(proj4.find("+proj=longlat") != std::string::npos, proj4);
+      });
+}
