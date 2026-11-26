@@ -653,8 +653,8 @@ void Log::truncate()
     }
 
     char st[10000];
-    char tmpFilename[200];
-    sprintf(tmpFilename,"%s.tmp.%d",filename.c_str(),getpid());
+    std::string tmpFilenameStr = filename + ".tmp." + std::to_string(getpid());
+    const char *tmpFilename = tmpFilenameStr.c_str();
 
     // ### Closing and renaming the log file
 

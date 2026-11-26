@@ -4,6 +4,7 @@
 #include <boost/test/included/unit_test.hpp>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <vector>
@@ -12,6 +13,7 @@
 #include "../src/common/GeneralFunctions.h"
 #include "../src/common/GraphFunctions.h"
 #include "../src/common/ImagePaint.h"
+#include "../src/common/Log.h"
 #include "../src/common/Typedefs.h"
 #include "../src/common/XmlElement.h"
 
@@ -199,4 +201,32 @@ BOOST_AUTO_TEST_CASE(xml_end_tag_without_a_name)
   BOOST_CHECK_EQUAL(root.elementList[0]->tag, "a");
   BOOST_REQUIRE_EQUAL(root.elementList[0]->elementList.size(), 1U);
   BOOST_CHECK_EQUAL(root.elementList[0]->elementList[0]->value, "x");
+}
+
+// Truncating a log file with a long path must not overflow the temporary file name
+
+BOOST_AUTO_TEST_CASE(truncate_a_log_file_with_a_long_name)
+{
+  char tmpl[] = "/tmp/gridfilestest-XXXXXX";
+  const std::string dir = mkdtemp(tmpl);
+  const std::string filename = dir + "/" + std::string(240, 'x') + ".log";
+  {
+    Log log;
+    log.init(true, filename.c_str(), 1000, 500);
+    log.open();
+    for (int i = 0; i < 100; i++)
+      log.print("a line of the log file for the truncate test\n");
+    log.truncate();
+    log.close();
+  }
+  const auto size = std::filesystem::file_size(filename);
+  std::size_t files = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(dir))
+  {
+    (void)entry;
+    files++;
+  }
+  std::filesystem::remove_all(dir);
+  BOOST_CHECK(size > 0 && size <= 500);
+  BOOST_CHECK_EQUAL(files, 1U);
 }
