@@ -502,10 +502,18 @@ void BitLine::readFromFile(FILE *file)
     if (fread(&changeCount,4,1,file) <= 0)
       return;
 
-    if (changeCount > 0  && (changeCount*4) < fileSize)
+    if (changeCount > 0  &&  (UInt64)changeCount*4 > (UInt64)fileSize)
+    {
+      // The file cannot contain this many changes
+      changeCount = 0;
+      length = 0;
+      return;
+    }
+
+    if (changeCount > 0)
     {
       changes = new uint[changeCount];
-      if (fread(changes,4,changeCount,file) <= 0)
+      if (fread(changes,4,changeCount,file) != changeCount)
       {
         delete[] changes;
         changes = nullptr;

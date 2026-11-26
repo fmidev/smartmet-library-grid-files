@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "TestCommon.h"
+#include "../src/common/BitLine.h"
 #include "../src/common/DataFetcher_network.h"
 #include "../src/common/GeneralFunctions.h"
 #include "../src/common/GraphFunctions.h"
@@ -229,4 +230,17 @@ BOOST_AUTO_TEST_CASE(truncate_a_log_file_with_a_long_name)
   std::filesystem::remove_all(dir);
   BOOST_CHECK(size > 0 && size <= 500);
   BOOST_CHECK_EQUAL(files, 1U);
+}
+
+// A bit line file with more changes than the file can hold is read as an empty line
+
+BOOST_AUTO_TEST_CASE(bit_line_file_with_too_many_changes)
+{
+  const uint header[3] = {100, 1000, 7};
+  GridTest::TempFile file(std::string(reinterpret_cast<const char*>(header), sizeof(header)));
+  BitLine line;
+  line.readFromFile(file.name().c_str());
+  BOOST_CHECK_EQUAL(line.getChangeCount(), 0U);
+  BOOST_CHECK(!line.getBit(10));
+  BOOST_CHECK(!line.isAllOnes());
 }
