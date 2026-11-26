@@ -2778,7 +2778,7 @@ double GridDefinition::getFlattening(EarthShapeSettings& earthSettings)
         break;
 
       case 5: // Earth assumed represented by WGS84 (as used by ICAO since 1998)
-        value = 1/298.257222101;
+        value = 1/298.257223563;
         break;
 
       case 6: // Earth assumed spherical with radius of 6,371,229.0 m

@@ -1477,3 +1477,22 @@ BOOST_AUTO_TEST_CASE(coordinate_list_value_cache_key)
                    boost::test_tools::per_element());
       });
 }
+
+// Shape of the Earth 5 is WGS84 (inverse flattening 298.257223563), not GRS80 (298.257222101)
+
+BOOST_AUTO_TEST_CASE(grib2_wgs84_earth_flattening)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib2_lambert_wgs84.grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        const std::string wkt = msg->getWKT();
+        BOOST_TEST(wkt.find("6378137,298.257223563") != std::string::npos, wkt);
+      });
+}
