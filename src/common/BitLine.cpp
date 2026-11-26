@@ -195,7 +195,7 @@ uint BitLine::getChange(uint index)
       return 0;
     }
 
-    if (index > changeCount)
+    if (index >= changeCount)
     {
       // WARNING: The '_index' parameter is out of the range!
       return 0;

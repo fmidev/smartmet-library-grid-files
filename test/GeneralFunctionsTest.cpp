@@ -253,3 +253,15 @@ BOOST_AUTO_TEST_CASE(jpeg_save_to_a_full_device)
   std::vector<uint> image(100 * 100, 0x123456);
   BOOST_CHECK_THROW(jpeg_save("/dev/full", image.data(), 100, 100, 90), Fmi::Exception);
 }
+
+// The change index equal to the number of changes is out of range
+
+BOOST_AUTO_TEST_CASE(bit_line_change_index_out_of_range)
+{
+  // The line takes the array and uses the first three positions; the fourth is not a change
+  auto* positions = new uint[4]{2, 5, 7, 99};
+  BitLine line;
+  line.setValue(10, positions, 3, true);
+  BOOST_CHECK_EQUAL(line.getChange(2), 7U);
+  BOOST_CHECK_EQUAL(line.getChange(3), 0U);
+}
