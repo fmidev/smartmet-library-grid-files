@@ -623,7 +623,7 @@ bool LambertConformalImpl::setProperty(uint propertyId,Int64 value)
         if (value >= 0)
           setLoV(value);
         else
-          setLoV(value+360000000);
+          setLoV(value+360000);
         return true;
 
       case Property::GridSection::LambertConformal::DxInMetres:

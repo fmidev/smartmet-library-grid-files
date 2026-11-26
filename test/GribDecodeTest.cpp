@@ -34,6 +34,7 @@
 #include "../src/grid/GridFile.h"
 #include "../src/grid/Message.h"
 #include "../src/grib1/Message.h"
+#include "../src/grib1/implementation/LambertConformalImpl.h"
 #include "../src/grib2/Message.h"
 #include "../src/identification/GridDef.h"
 #include "../src/common/Dimensions.h"
@@ -440,6 +441,21 @@ BOOST_AUTO_TEST_CASE(grib1_number_included_in_average)
         section.setNumberMissingFromAveragesOrAccumulations(3);
         BOOST_TEST(section.getNumberIncludedInAverage() == 12U);
         BOOST_TEST(int(section.getNumberMissingFromAveragesOrAccumulations()) == 3);
+      });
+}
+
+// GRIB1 Lambert conformal: a negative LoV (millidegrees) is set as the same angle in 0..360 degrees
+
+BOOST_AUTO_TEST_CASE(grib1_lambert_negative_lov)
+{
+  withFmiErrors(
+      []
+      {
+        GRIB1::LambertConformalImpl impl;
+        BOOST_TEST(impl.setProperty(GRIB1::Property::GridSection::LambertConformal::LoV, -10000));
+        Int64 value = 0;
+        BOOST_TEST(impl.getProperty(GRIB1::Property::GridSection::LambertConformal::LoV, value));
+        BOOST_TEST(value == 350000);
       });
 }
 
