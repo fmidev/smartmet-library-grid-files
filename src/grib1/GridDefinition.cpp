@@ -78,7 +78,8 @@ namespace
 {
 Fmi::Cache::Cache<std::size_t,T::Coordinate_svec> transformCache3(TRANSFORM_VEC_CACHE_SIZE);
 
-Fmi::Cache::Cache<std::size_t,T::SpatialRef_sptr> spatialReferenceCache(1000);
+// Never destroyed: the cached objects use PROJ/GDAL, which may be torn down first at exit
+auto& spatialReferenceCache = *new Fmi::Cache::Cache<std::size_t,T::SpatialRef_sptr>(1000);
 }  // namespace
 
 T::SpatialRef_sptr latlonSpatialReference;

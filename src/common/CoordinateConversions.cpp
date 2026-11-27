@@ -17,7 +17,8 @@ class OGRSpatialReference;
 
 namespace
 {
-Fmi::Cache::Cache<std::size_t,std::shared_ptr<SmartMet::CoordinateConverter>> coordinateConverterCache(10000);
+// Never destroyed: the cached objects use PROJ/GDAL, which may be torn down first at exit
+auto& coordinateConverterCache = *new Fmi::Cache::Cache<std::size_t,std::shared_ptr<SmartMet::CoordinateConverter>>(10000);
 }  // namespace
 
 
