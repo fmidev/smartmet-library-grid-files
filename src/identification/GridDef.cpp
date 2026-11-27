@@ -4389,7 +4389,13 @@ GRIB2::GridDefinition* createGrib2TransverseMercator(char *field[],uint c,Geomet
     scanningMode2.setScanningMode(0x80);
 
   def2->setScanningMode(scanningMode2);
-  def2->setScaleFactorAtReferencePoint(0.9996);
+  // The line format has no scale factor: KKJ zone 3 (false easting 3500000 m) has k = 1,
+  // other transverse Mercator geometries are UTM grids with k = 0.9996
+
+  if (false_eastening == 350000000)
+    def2->setScaleFactorAtReferencePoint(1.0);
+  else
+    def2->setScaleFactorAtReferencePoint(0.9996);
 
   def2->setNi(T::UInt32_opt(ni));
   def2->setNj(T::UInt32_opt(nj));

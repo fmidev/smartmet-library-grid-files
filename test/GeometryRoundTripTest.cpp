@@ -246,3 +246,30 @@ BOOST_DATA_TEST_CASE(failed_spatial_reference_is_not_cached,
     }
   }
 }
+
+// KKJ zone 3 (false easting 3500000 m) is a transverse Mercator projection with scale factor 1,
+// other transverse Mercator geometries are UTM grids with scale factor 0.9996
+
+BOOST_AUTO_TEST_CASE(kkj_transverse_mercator_scale_factor)
+{
+  withFmiErrors(
+      []
+      {
+        const char* kkj =
+            "8;99996;kkj;67;116;19.461553;59.610473;10000;10000;+x+y;27;0;3500000;0;6378388;"
+            "6356911.946128;d";
+        std::unique_ptr<GRIB2::GridDefinition> def(
+            Identification::gridDef.createGrib2GridDefinition(kkj));
+        BOOST_TEST_REQUIRE(def.get() != nullptr);
+        BOOST_TEST(def->getSpatialReference()->GetProjParm(SRS_PP_SCALE_FACTOR) == 1.0);
+
+        const char* utm =
+            "8;99995;utm;67;116;19.461553;59.610473;10000;10000;+x+y;27;0;500000;0;6378137;"
+            "6356752.314245;d";
+        std::unique_ptr<GRIB2::GridDefinition> def2(
+            Identification::gridDef.createGrib2GridDefinition(utm));
+        BOOST_TEST_REQUIRE(def2.get() != nullptr);
+        BOOST_TEST(std::abs(def2->getSpatialReference()->GetProjParm(SRS_PP_SCALE_FACTOR) - 0.9996) <
+                   1e-7);
+      });
+}
