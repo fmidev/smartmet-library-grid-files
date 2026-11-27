@@ -194,11 +194,10 @@ void AlbersImpl::initSpatialReference()
       auto dfStdP2 = mLatin2;
       auto dfCenterLat = mLatin1; // ???????
       auto dfCenterLong = mLoV;
-      auto southPoleLon = mLongitudeOfSouthernPole;
-      auto southPoleLat = mLatitudeOfSouthernPole;
-
-      if ((southPoleLon != 0) || (southPoleLat != (-90 * 1000)))
-        throw Fmi::Exception(BCP,"A projection with a rotated pole is not supported!");
+      // The southern pole is not checked, as in the Lambert projections: ecCodes writes 0 0
+      // into its octets (and ignores them)
+      //auto southPoleLon = mLongitudeOfSouthernPole;
+      //auto southPoleLat = mLatitudeOfSouthernPole;
 
 
       // ### Set geographic coordinate system.

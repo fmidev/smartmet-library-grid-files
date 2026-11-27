@@ -1351,12 +1351,12 @@ BOOST_AUTO_TEST_CASE(grib1_spatial_reference_of_grids_without_a_geometry_string)
       });
 }
 
-// A GRIB1 grid whose spatial reference cannot be made must fail every time: the unfinished
-// spatial reference of the first attempt must not be found in the cache by the next message of
-// the grid, and the message must not have it either. An Albers grid whose southern pole (here
-// zero) is not the south pole: a rotated pole is not supported.
+// A GRIB1 Albers grid whose southern pole octets are 0 0, as ecCodes writes them, is decoded as
+// ecCodes does: the southern pole is not checked, as in the Lambert projections. (The spatial
+// reference of every GRIB1 grid can now be made, so the earlier test of a failed spatial
+// reference that used such a grid has no trigger left.)
 
-BOOST_AUTO_TEST_CASE(grib1_failed_spatial_reference_is_not_cached)
+BOOST_AUTO_TEST_CASE(grib1_albers_with_a_zero_southern_pole)
 {
   requireFixture(CONFIG);
 
@@ -1365,15 +1365,15 @@ BOOST_AUTO_TEST_CASE(grib1_failed_spatial_reference_is_not_cached)
   {
     BOOST_TEST_CONTEXT("attempt " << attempt)
     {
-      // Reading only prints the error of the spatial reference
       GRID::GridFile gf;
       gf.read(tmp.name());
       auto *msg = gf.getMessageByIndex(0);
       BOOST_TEST_REQUIRE(msg != nullptr);
       BOOST_TEST_REQUIRE(int(msg->getGridProjection()) == int(T::GridProjectionValue::Albers));
-      BOOST_TEST(!msg->getSpatialReference());
-      BOOST_CHECK_THROW(msg->initSpatialReference(), Fmi::Exception);
-      BOOST_TEST(!msg->getSpatialReference());
+      BOOST_CHECK_NO_THROW(msg->initSpatialReference());
+      BOOST_TEST(msg->getSpatialReference());
+      const std::string wkt = msg->getWKT();
+      BOOST_TEST(wkt.find("PROJECTION[\"Albers_Conic_Equal_Area\"]") != std::string::npos, wkt);
     }
   }
 }
