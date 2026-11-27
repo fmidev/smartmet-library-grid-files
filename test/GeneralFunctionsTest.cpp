@@ -6,6 +6,11 @@
 #include <cstring>
 #include <filesystem>
 #include <map>
+#include <thread>
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <string>
 #include <vector>
 #include "TestCommon.h"
@@ -265,6 +270,83 @@ BOOST_AUTO_TEST_CASE(bit_line_change_index_out_of_range)
   line.setValue(10, positions, 3, true);
   BOOST_CHECK_EQUAL(line.getChange(2), 7U);
   BOOST_CHECK_EQUAL(line.getChange(3), 0U);
+}
+
+// An HTTP error page is not file content: a status of 400 or more is a read error
+
+namespace
+{
+// Answers the given number of requests on a local port with 404 and an error page
+class ErrorServer
+{
+ public:
+  explicit ErrorServer(int requests)
+  {
+    mSocket = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = 0;
+    BOOST_REQUIRE(bind(mSocket, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0);
+    BOOST_REQUIRE(listen(mSocket, 4) == 0);
+    socklen_t len = sizeof(addr);
+    getsockname(mSocket, reinterpret_cast<sockaddr*>(&addr), &len);
+    mPort = ntohs(addr.sin_port);
+    mThread = std::thread(
+        [this, requests]
+        {
+          for (int i = 0; i < requests; i++)
+          {
+            int fd = accept(mSocket, nullptr, nullptr);
+            if (fd < 0)
+              return;
+            std::string request;
+            char buf[1024];
+            while (request.find("\r\n\r\n") == std::string::npos)
+            {
+              auto n = read(fd, buf, sizeof(buf));
+              if (n <= 0)
+                break;
+              request.append(buf, n);
+            }
+            const std::string body = "<html>Not Found</html>";
+            const std::string response =
+                "HTTP/1.1 404 Not Found\r\nContent-Length: " + std::to_string(body.size()) +
+                "\r\nContent-Range: bytes 0-0/22\r\nConnection: close\r\n\r\n" +
+                (request.rfind("HEAD", 0) == 0 ? std::string() : body);
+            auto ret = write(fd, response.data(), response.size());
+            (void)ret;
+            close(fd);
+          }
+        });
+  }
+  ~ErrorServer()
+  {
+    mThread.join();
+    close(mSocket);
+  }
+  std::string server() const { return "127.0.0.1:" + std::to_string(mPort); }
+
+ private:
+  int mSocket = -1;
+  int mPort = 0;
+  std::thread mThread;
+};
+}  // namespace
+
+BOOST_AUTO_TEST_CASE(http_error_status_is_a_read_error)
+{
+  ErrorServer server(2);
+  TestFetcher fetcher;
+  std::vector<char> data(100);
+  int n = fetcher.getData(DataFetcher_network::ServerType::HTTPD,
+                          DataFetcher_network::Protocol::HTTP, server.server().c_str(), "/file",
+                          0, 10, data.data());
+  BOOST_CHECK_EQUAL(n, 0);
+  BOOST_CHECK_EQUAL(fetcher.getFileSize(DataFetcher_network::ServerType::HTTPD,
+                                        DataFetcher_network::Protocol::HTTP,
+                                        server.server().c_str(), "/file"),
+                    -1);
 }
 
 // The reference time of NetCDF time units may end with a time zone

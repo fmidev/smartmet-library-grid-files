@@ -94,6 +94,12 @@ int HttpsClient::getHeaderData(const char *server,const char *filename,int dataS
     if (headerList)
       curl_slist_free_all(headerList);
 
+    // An error status (404, 500, ...) is a read error, not the headers of the file
+
+    long status = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+    if (status >= 400)
+      response.dataSize = 0;
 
     response.data[response.dataSize] = '\0';
     //printf("%s\n",response.data);
@@ -160,6 +166,13 @@ int HttpsClient::getData(const char *server,const char *filename,std::size_t fil
       fprintf(stderr, "curl_easy_perform() failed: %s\n",curl_easy_strerror(res));
 
     curl_slist_free_all(headerList);
+
+    // An error status (404, 500, ...) is a read error: the error page is not file content
+
+    long status = 0;
+    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+    if (status >= 400)
+      return 0;
 
     //printf("### DATA %u\n",response.dataSize);
     return response.dataSize;
