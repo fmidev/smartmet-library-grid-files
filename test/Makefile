@@ -30,6 +30,7 @@ LIBS += ../libsmartmet-grid-files.so \
 	-lsmartmet-spine \
 	-lsmartmet-macgyver \
 	-lsmartmet-trax \
+	-lpthread \
 	$(PREFIX_LDFLAGS)
 
 # Tests needing installed fixtures fail when they are missing. Set GRID_TEST_ALLOW_SKIP=1 to
