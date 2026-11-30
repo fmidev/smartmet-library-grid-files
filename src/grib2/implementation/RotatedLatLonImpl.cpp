@@ -1,6 +1,7 @@
 #include "RotatedLatLonImpl.h"
 #include <macgyver/Exception.h>
 #include <ogr_spatialref.h>
+#include <cpl_error.h>
 #include <iostream>
 #include <memory>
 #include <cstdio>
@@ -288,7 +289,7 @@ T::Coordinate_svec RotatedLatLonImpl::getGridLatLonCoordinates() const
     auto sr = mSpatialReference.Clone();
     auto tf = OGRCreateCoordinateTransformation(sr,&sr_latlon);
     if (tf == nullptr)
-      throw Fmi::Exception(BCP,"Cannot create coordinate transformation!");
+      throw Fmi::Exception(BCP,"Cannot create coordinate transformation!").addParameter("GDAL error",CPLGetLastErrorMsg());
 
     coordinateList->reserve(mNi*mNj);
 
@@ -981,7 +982,7 @@ void RotatedLatLonImpl::initSpatialReference()
 
       OGRErr err = mSpatialReference->SetFromUserInput(proj);
       if (err != OGRERR_NONE)
-        throw Fmi::Exception(BCP, "Invalid crs '" + std::string(proj) + "'!");
+        throw Fmi::Exception(BCP, "Invalid crs '" + std::string(proj) + "'!").addParameter("GDAL error",CPLGetLastErrorMsg());
   #endif
 
 
@@ -997,6 +998,7 @@ void RotatedLatLonImpl::initSpatialReference()
       {
         Fmi::Exception exception(BCP,"The spatial reference is not valid!");
         exception.addParameter("ErrorCode",std::to_string(errorCode));
+        exception.addParameter("GDAL error",CPLGetLastErrorMsg());
         throw exception;
       }
     }

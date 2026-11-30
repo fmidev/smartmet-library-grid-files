@@ -1,6 +1,7 @@
 #include "TransverseMercatorImpl.h"
 #include <macgyver/Exception.h>
 #include <ogr_spatialref.h>
+#include <cpl_error.h>
 #include <memory>
 #include <cmath>
 #include <cstdio>
@@ -433,6 +434,7 @@ void TransverseMercatorImpl::initSpatialReference()
       {
         Fmi::Exception exception(BCP, "The spatial reference is not valid!");
         exception.addParameter("ErrorCode", std::to_string(errorCode));
+        exception.addParameter("GDAL error", CPLGetLastErrorMsg());
         throw exception;
       }
 

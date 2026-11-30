@@ -1,6 +1,7 @@
 #include "LatLonImpl.h"
 #include <macgyver/Exception.h>
 #include <ogr_spatialref.h>
+#include <cpl_error.h>
 #include <cmath>
 #include <memory>
 #include <cstdio>
@@ -861,6 +862,7 @@ void LatLonImpl::initSpatialReference()
       {
         Fmi::Exception exception(BCP,"The spatial reference is not valid!");
         exception.addParameter("ErrorCode",std::to_string(errorCode));
+        exception.addParameter("GDAL error",CPLGetLastErrorMsg());
         throw exception;
       }
     }

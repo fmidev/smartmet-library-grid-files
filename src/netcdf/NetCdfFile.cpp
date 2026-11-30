@@ -1,6 +1,7 @@
 #include "NetCdfFile.h"
 #include <macgyver/Exception.h>
 #include <ogr_spatialref.h>
+#include <cpl_error.h>
 #include <vector>
 #include <cmath>
 #include <cstdio>
@@ -1447,6 +1448,9 @@ void transformToLatLon(OGRSpatialReference& sp,OGRSpatialReference& latlonSp,dou
   sp.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
 
   OGRCoordinateTransformation *transformation = OGRCreateCoordinateTransformation(&sp,&latlonSp);
+  if (transformation == nullptr)
+    throw Fmi::Exception(BCP,"Cannot create coordinate transformation!").addParameter("GDAL error",CPLGetLastErrorMsg());
+
   transformation->Transform(1,&startx,&starty);
   OCTDestroyCoordinateTransformation(transformation);
 }

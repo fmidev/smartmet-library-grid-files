@@ -2,6 +2,7 @@
 #include <macgyver/Exception.h>
 #include <macgyver/StringConversion.h>
 #include <ogr_spatialref.h>
+#include <cpl_error.h>
 #include <functional>
 #include <algorithm>
 #include <memory>
@@ -2434,19 +2435,19 @@ void setSpatialReference(OGRSpatialReference& sr,const char *urnStr,const char *
       urn = std::string("urn:ogc:def:crs:") + urnStr;
 
     if (sr.importFromURN(urn.c_str()) != OGRERR_NONE)
-      throw Fmi::Exception(BCP, "Invalid urn '" + std::string(urnStr) + "'!");
+      throw Fmi::Exception(BCP, "Invalid urn '" + std::string(urnStr) + "'!").addParameter("GDAL error",CPLGetLastErrorMsg());
   }
   else if (proj4Str && (proj4BeforeCrs || !crsStr))
   {
     OGRErr err = sr.SetFromUserInput(proj4Str);
     if (err != OGRERR_NONE)
-      throw Fmi::Exception(BCP, "Invalid proj4 '" + std::string(proj4Str) + "'!");
+      throw Fmi::Exception(BCP, "Invalid proj4 '" + std::string(proj4Str) + "'!").addParameter("GDAL error",CPLGetLastErrorMsg());
   }
   else if (crsStr)
   {
     OGRErr err = sr.SetFromUserInput(crsStr);
     if (err != OGRERR_NONE)
-      throw Fmi::Exception(BCP, "Invalid crs '" + std::string(crsStr) + "'!");
+      throw Fmi::Exception(BCP, "Invalid crs '" + std::string(crsStr) + "'!").addParameter("GDAL error",CPLGetLastErrorMsg());
   }
 
   sr.SetAxisMappingStrategy(OAMS_TRADITIONAL_GIS_ORDER);
@@ -2463,7 +2464,7 @@ void transformLatLonBox(OGRSpatialReference& sr_latlon,OGRSpatialReference& sr,c
   std::shared_ptr<OGRCoordinateTransformation> reverseTransformation = make_ptr(OGRCreateCoordinateTransformation(&sr_latlon,&sr));
   if (not reverseTransformation)
   {
-    throw Fmi::Exception(BCP,"Cannot create coordinate transformation!");
+    throw Fmi::Exception(BCP,"Cannot create coordinate transformation!").addParameter("GDAL error",CPLGetLastErrorMsg());
   }
 
   double lon1 = aa[0];
@@ -2714,7 +2715,7 @@ void createProjectedGrid(T::AttributeList& attributeList,const GridSizeAttribute
 
   auto transformation = make_ptr(OGRCreateCoordinateTransformation(&sr,&sr_latlon));
   if (not transformation)
-    throw Fmi::Exception(BCP,"Cannot create coordinate transformation!");
+    throw Fmi::Exception(BCP,"Cannot create coordinate transformation!").addParameter("GDAL error",CPLGetLastErrorMsg());
 
   if (bboxStr)
     cc = aa;
