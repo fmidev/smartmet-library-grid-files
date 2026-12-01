@@ -2346,12 +2346,13 @@ void getStreamlines(T::ParamValue_vec &gridValues, std::vector<T::Coordinate> *c
     xStep = std::max(xStep,1);
     yStep = std::max(yStep,1);
 
+    // Owned by vectors, so that they are released also when an exception is thrown, for
+    // example when the request is cancelled
     int sz = width * height;
-    auto *direction = new float[sz];
-    uint *image = new uint[sz];
-
-    for (int t = 0; t < sz; t++)
-      image[t] = 0;
+    std::vector<float> directionBuffer(sz);
+    std::vector<uint> imageBuffer(sz, 0);
+    float *direction = directionBuffer.data();
+    uint *image = imageBuffer.data();
 
     flipDirections(gridValues, width, height, direction);
 
@@ -2393,9 +2394,6 @@ void getStreamlines(T::ParamValue_vec &gridValues, std::vector<T::Coordinate> *c
         }
       }
     }
-
-    delete[] direction;
-    delete[] image;
   }
   catch (...)
   {
