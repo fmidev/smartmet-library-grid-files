@@ -739,6 +739,101 @@ BOOST_AUTO_TEST_CASE(grib2_ieee_short_bitmap)
   BOOST_TEST(values.empty());
 }
 
+// The same file id and message index can name another message: after a switch of the content
+// source (the file ids of the other Redis) or when a deleted file is added again. The value
+// caches must give the values of the message asked for, also when the first message object no
+// longer exists.
+
+BOOST_AUTO_TEST_CASE(value_caches_of_a_file_id_naming_another_file)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        const short linear = T::AreaInterpolationMethod::Linear;
+        double_vec none;
+        std::vector<T::Coordinate> coords = {T::Coordinate(20.3, 60.2),
+                                             T::Coordinate(21.4, 61.7)};
+        const T::FileId fileId = 876543210;
+
+        auto byCoordinates = [&](GRID::Message *msg)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVectorByCoordinateList(T::CoordinateTypeValue::LATLON_COORDINATES,
+                                                  coords, linear, 0, none, values);
+          return values;
+        };
+        auto whole = [&](GRID::Message *msg)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVectorWithCaching(values);
+          return values;
+        };
+        auto direct = [&](GRID::Message *msg)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVectorByLatLonCoordinateList(coords, linear, 0, none, values);
+          return values;
+        };
+        auto directWhole = [&](GRID::Message *msg)
+        {
+          T::ParamValue_vec values;
+          msg->getGridValueVector(values);
+          return values;
+        };
+
+        // Both files alive (the old one still used by a request in flight)
+        GRID::GridFile gfA;
+        gfA.read(DIR + "/grib1_regular_ll.grib");
+        gfA.setFileId(fileId);
+        GRID::GridFile gfB;
+        gfB.read(DIR + "/grib1_regular_ll_negative_decimal_scale.grib");
+        gfB.setFileId(fileId);
+        auto *msgA = gfA.getMessageByIndex(0);
+        auto *msgB = gfB.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msgA != nullptr);
+        BOOST_TEST_REQUIRE(msgB != nullptr);
+        BOOST_TEST_REQUIRE((direct(msgA) != direct(msgB)));
+        BOOST_TEST_REQUIRE((directWhole(msgA) != directWhole(msgB)));
+
+        BOOST_TEST(byCoordinates(msgA) == direct(msgA), boost::test_tools::per_element());
+        BOOST_TEST(whole(msgA) == directWhole(msgA), boost::test_tools::per_element());
+        BOOST_TEST(byCoordinates(msgB) == direct(msgB), boost::test_tools::per_element());
+        BOOST_TEST(whole(msgB) == directWhole(msgB), boost::test_tools::per_element());
+        BOOST_TEST(byCoordinates(msgA) == direct(msgA), boost::test_tools::per_element());
+
+        // The first file is gone before the other one is read
+        T::ParamValue_vec expected;
+        T::ParamValue_vec expectedWhole;
+        {
+          GRID::GridFile gfC;
+          gfC.read(DIR + "/grib1_regular_ll_negative_decimal_scale.grib");
+          expected = direct(gfC.getMessageByIndex(0));
+          expectedWhole = directWhole(gfC.getMessageByIndex(0));
+        }
+        for (int i = 0; i < 5; i++)
+        {
+          T::ParamValue_vec cachedValues;
+          T::ParamValue_vec cachedWhole;
+          {
+            auto gf = std::make_unique<GRID::GridFile>();
+            gf->read(DIR + "/grib1_regular_ll.grib");
+            gf->setFileId(fileId + 1);
+            byCoordinates(gf->getMessageByIndex(0));
+            whole(gf->getMessageByIndex(0));
+          }
+          auto gf = std::make_unique<GRID::GridFile>();
+          gf->read(DIR + "/grib1_regular_ll_negative_decimal_scale.grib");
+          gf->setFileId(fileId + 1);
+          BOOST_TEST(byCoordinates(gf->getMessageByIndex(0)) == expected,
+                     boost::test_tools::per_element());
+          BOOST_TEST(whole(gf->getMessageByIndex(0)) == expectedWhole,
+                     boost::test_tools::per_element());
+        }
+      });
+}
+
 // A reduced Gaussian grid has no column count, but it has a spatial reference
 
 BOOST_DATA_TEST_CASE(reduced_gaussian_proj4,

@@ -69,9 +69,16 @@ namespace
 uint tmpValueCachePos = 0;
 }  // namespace
 
+// The values are kept per message object, not only per file id and message index: after a
+// switch of the content source or a delete and re-add of a file the same file id and message
+// index can name another message, which is read through a new message object. The entries of a
+// message are removed when it is destroyed, so that a new object at the same address does not
+// find them.
+
 struct TmpValueCacheRec
 {
     T::ParamValue_vec values;
+    const Message *message = nullptr;
     UInt64 hash = 0;
     T::FileId fileId = 0;
     T::MessageIndex messageIndex = 0;
@@ -373,7 +380,27 @@ Message::Message(const Message& message)
 
 /*! \brief The destructor of the class. */
 
-Message::~Message() = default;
+Message::~Message()
+{
+  try
+  {
+    AutoThreadLock lock(&tmpCacheThreadLock);
+    for (auto& t : tmpValueCache)
+    {
+      if (t.message == this)
+      {
+        t.message = nullptr;
+        t.fileId = 0;
+        t.values.clear();
+      }
+    }
+  }
+  catch (...)
+  {
+    Fmi::Exception exception(BCP,"Destructor failed",nullptr);
+    exception.printError();
+  }
+}
 
 
 
@@ -3899,7 +3926,7 @@ void Message::getGridValueVectorWithCaching(T::ParamValue_vec& values) const
       AutoThreadLock lock(&tmpCacheThreadLock);
       for (auto& t : tmpValueCache)
       {
-        if (t.fileId ==  fileId  &&  t.messageIndex == messageIndex  &&  t.hash == 0)
+        if (t.message == this  &&  t.fileId ==  fileId  &&  t.messageIndex == messageIndex  &&  t.hash == 0)
         {
           values = t.values;
           return;
@@ -3919,6 +3946,7 @@ void Message::getGridValueVectorWithCaching(T::ParamValue_vec& values) const
       uint idx = tmpValueCachePos % tmpValueCacheSize;
       tmpValueCache[idx].hash = 0;
       tmpValueCache[idx].values = values;
+      tmpValueCache[idx].message = this;
       tmpValueCache[idx].fileId = fileId;
       tmpValueCache[idx].messageIndex = messageIndex;
     }
@@ -5851,7 +5879,7 @@ void Message::getGridValueVectorByCoordinateList(T::CoordinateType coordinateTyp
       AutoThreadLock lock(&tmpCacheThreadLock);
       for (auto& t : tmpValueCache)
       {
-        if (t.fileId ==  fileId  &&  t.messageIndex == messageIndex  &&  t.hash == hash)
+        if (t.message == this  &&  t.fileId ==  fileId  &&  t.messageIndex == messageIndex  &&  t.hash == hash)
         {
           values = t.values;
           return;
@@ -5893,6 +5921,7 @@ void Message::getGridValueVectorByCoordinateList(T::CoordinateType coordinateTyp
       uint idx = tmpValueCachePos % tmpValueCacheSize;
       tmpValueCache[idx].hash = hash;
       tmpValueCache[idx].values = values;
+      tmpValueCache[idx].message = this;
       tmpValueCache[idx].fileId = fileId;
       tmpValueCache[idx].messageIndex = messageIndex;
     }
