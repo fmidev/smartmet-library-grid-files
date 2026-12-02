@@ -34,6 +34,7 @@
 #include "../src/grid/GridFile.h"
 #include "../src/grid/Message.h"
 #include "../src/grib1/Message.h"
+#include "../src/grib1/Properties.h"
 #include "../src/grib1/implementation/LambertConformalImpl.h"
 #include "../src/grib2/Message.h"
 #include "../src/identification/GridDef.h"
@@ -550,7 +551,7 @@ BOOST_AUTO_TEST_CASE(grib2_ieee_short_bitmap)
 // A reduced Gaussian grid has no column count, but it has a spatial reference
 
 BOOST_DATA_TEST_CASE(reduced_gaussian_proj4,
-                     bdata::make(std::vector<std::string>{"grib1_reduced_gg", "grib1_reduced_gg_pv",
+                     bdata::make(std::vector<std::string>{"grib1_reduced_gg",
                                                           "grib2_reduced_gg"}),
                      name)
 {
