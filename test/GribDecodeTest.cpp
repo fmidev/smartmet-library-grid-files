@@ -49,6 +49,7 @@
 #include "../src/identification/GridDef.h"
 #include "../src/common/Dimensions.h"
 #include "../src/grid/Typedefs.h"
+#include "../src/grid/ValueCache.h"
 
 using namespace SmartMet;
 using namespace GridTest;
@@ -597,6 +598,56 @@ BOOST_DATA_TEST_CASE(modified_polygon_values_equal_the_grid_point_values,
           }
           BOOST_TEST(bad == 0U, "operation " << c.first << ": " << bad << " values differ");
         }
+      });
+}
+
+// The values of a polygon with a value modification are read from the value cache of a packed
+// field in one batch: the number of value cache reads (each takes the cache lock once) does not
+// grow with the number of points
+BOOST_AUTO_TEST_CASE(modified_polygon_values_are_read_from_the_value_cache_at_once)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib2_regular_ll_complex.grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        const uint cols = msg->getGridWidth();
+        const uint rows = msg->getGridHeight();
+        BOOST_TEST_REQUIRE(cols * rows >= 100U);
+
+        // Decode the field into the value cache
+        T::ParamValue_vec all;
+        msg->getGridValueVector(all);
+
+        auto cacheReads = []()
+        {
+          Fmi::Cache::CacheStatistics statistics;
+          GRID::valueCache.getCacheStats(statistics);
+          const auto &stats = statistics.at("Grid-files::gridData_cache");
+          return stats.hits + stats.misses;
+        };
+
+        std::vector<T::Coordinate> polygon = {{-0.5, -0.5},
+                                              {-0.5, rows - 0.5},
+                                              {cols - 0.5, rows - 0.5},
+                                              {cols - 0.5, -0.5},
+                                              {-0.5, -0.5}};
+        double_vec ten = {10};
+
+        const auto before = cacheReads();
+        T::GridValueList list;
+        msg->getGridValueListByPolygon(T::CoordinateTypeValue::GRID_COORDINATES, polygon,
+                                       GRID::Operation::ADD, ten, list);
+        const auto reads = cacheReads() - before;
+
+        BOOST_TEST_REQUIRE(list.getLength() == cols * rows);
+        BOOST_TEST(reads >= 1U, "the values were expected to come from the value cache");
+        BOOST_TEST(reads <= 2U, reads << " value cache reads for " << list.getLength() << " points");
       });
 }
 
