@@ -28,6 +28,7 @@
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <cstddef>
 #include <utility>
 #include "TestCommon.h"
@@ -540,6 +541,62 @@ BOOST_AUTO_TEST_CASE(grib1_lambert_negative_lov)
         Int64 value = 0;
         BOOST_TEST(impl.getProperty(GRIB1::Property::GridSection::LambertConformal::LoV, value));
         BOOST_TEST(value == 350000);
+      });
+}
+
+// The modified values inside a polygon are those of the single grid points, bit for bit, for
+// constant, parameterless and grid parameter operations, packed and global fields included
+BOOST_DATA_TEST_CASE(modified_polygon_values_equal_the_grid_point_values,
+                     bdata::make({"grib2_regular_ll_complex", "grib2_regular_ll_bitmap_jpeg",
+                                  "grib2_regular_ll_ccsds", "grib2_regular_ll_global",
+                                  "grib1_regular_ll_bitmap"}),
+                     name)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        const uint cols = msg->getGridWidth();
+        const uint rows = msg->getGridHeight();
+        double_vec none;
+        double_vec ten = {10};
+        double_vec gridParameters;
+        for (uint k = 0; k < cols * rows; k++)
+          gridParameters.push_back(k % 7 == 0 ? ParamValueMissing : 0.25 * k);
+
+        const std::vector<std::pair<uint, double_vec *>> cases = {
+            {GRID::Operation::ADD, &ten},         {GRID::Operation::DIV, &ten},
+            {GRID::Operation::ABS, &none},        {GRID::Operation::K2F, &none},
+            {GRID::Operation::RAD2DEG, &none},    {GRID::Operation::GRID_ADD, &gridParameters},
+            {GRID::Operation::GRID_HYPOT, &gridParameters}};
+
+        // The whole grid, and twice its width for a global grid
+        const double w = (msg->isGridGlobal() ? 2.0 * cols : cols);
+        std::vector<T::Coordinate> polygon = {
+            {-0.5, -0.5}, {-0.5, rows - 0.5}, {w - 0.5, rows - 0.5}, {w - 0.5, -0.5}, {-0.5, -0.5}};
+
+        for (const auto &c : cases)
+        {
+          T::GridValueList list;
+          msg->getGridValueListByPolygon(T::CoordinateTypeValue::GRID_COORDINATES, polygon,
+                                         c.first, *c.second, list);
+          BOOST_TEST_REQUIRE(list.getLength() >= cols * rows);
+          std::size_t bad = 0;
+          for (uint t = 0; t < list.getLength(); t++)
+          {
+            const T::GridValue *v = list.getGridValuePtrByIndex(t);
+            const auto single = msg->getGridValueByGridPoint(v->mX, v->mY, c.first, *c.second);
+            if (std::memcmp(&single, &v->mValue, sizeof(single)) != 0)
+              bad++;
+          }
+          BOOST_TEST(bad == 0U, "operation " << c.first << ": " << bad << " values differ");
+        }
       });
 }
 

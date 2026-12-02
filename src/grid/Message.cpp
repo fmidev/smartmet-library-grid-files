@@ -2951,6 +2951,41 @@ T::ParamValue modifyValue(T::ParamValue value,uint modificationOperation,const d
   }
   return value;
 }
+
+
+
+
+
+/*! \brief Applies the modification operation to the value of the grid point (grid_i,grid_j) of a
+    grid of the given size. */
+
+T::ParamValue modifyGridPointValue(T::ParamValue value,uint grid_i,uint grid_j,uint width,uint height,uint modificationOperation,const double_vec& modificationParameters)
+{
+  // Operations like K2C do not have parameters
+  if (value == ParamValueMissing)
+    return value;
+
+  switch (modificationOperation)
+  {
+    case Operation::NONE:
+      return value;
+
+    case Operation::GRID_ADD:
+    case Operation::GRID_DEC:
+    case Operation::GRID_MUL:
+    case Operation::GRID_DIV:
+    case Operation::GRID_HYPOT:
+    {
+      auto s = width*height;
+      auto idx = grid_j * width + grid_i;
+
+      return modifyValueByGridParameter(value,modificationOperation,modificationParameters,idx,s);
+    }
+
+    default:
+      return modifyValue(value,modificationOperation,modificationParameters);
+  }
+}
 }  // namespace
 
 
@@ -2985,33 +3020,7 @@ T::ParamValue Message::getGridValueByGridPoint(uint grid_i,uint grid_j,uint modi
   try
   {
     auto value = getGridValueByGridPoint(grid_i,grid_j);
-
-    // Operations like K2C do not have parameters
-    if (value == ParamValueMissing)
-      return value;
-
-    switch (modificationOperation)
-    {
-      case Operation::NONE:
-        return value;
-
-      case Operation::GRID_ADD:
-      case Operation::GRID_DEC:
-      case Operation::GRID_MUL:
-      case Operation::GRID_DIV:
-      case Operation::GRID_HYPOT:
-      {
-        auto w = getGridWidth();
-        auto h = getGridHeight();
-        auto s = w*h;
-        auto idx = grid_j * w + grid_i;
-
-        return modifyValueByGridParameter(value,modificationOperation,modificationParameters,idx,s);
-      }
-
-      default:
-        return modifyValue(value,modificationOperation,modificationParameters);
-    }
+    return modifyGridPointValue(value,grid_i,grid_j,getGridWidth(),getGridHeight(),modificationOperation,modificationParameters);
   }
   catch (...)
   {
@@ -5287,9 +5296,24 @@ void getModifiedGridValuesByPointList(const Message& message,std::vector<T::Poin
     return;
   }
 
-  values.reserve(gridPoints.size());
-  for (auto& gridPoint : gridPoints)
-    values.emplace_back(message.getGridValueByGridPoint(gridPoint.x(),gridPoint.y(),modificationOperation,modificationParameters));
+  // The values are read in one batch (one value cache lock for a compressed field), and then
+  // modified as getGridValueByGridPoint(i,j,operation,parameters) would modify them
+  message.getGridValuesByPointList(gridPoints,values);
+  uint sz = gridPoints.size();
+  if (values.size() != sz)
+  {
+    // The batch gives nothing when the decoding has failed, the points give missing values
+    values.clear();
+    values.reserve(sz);
+    for (auto& gridPoint : gridPoints)
+      values.emplace_back(message.getGridValueByGridPoint(gridPoint.x(),gridPoint.y(),modificationOperation,modificationParameters));
+    return;
+  }
+
+  uint width = message.getGridWidth();
+  uint height = message.getGridHeight();
+  for (uint t=0; t<sz; t++)
+    values[t] = modifyGridPointValue(values[t],gridPoints[t].x(),gridPoints[t].y(),width,height,modificationOperation,modificationParameters);
 }
 
 
