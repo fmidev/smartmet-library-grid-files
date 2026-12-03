@@ -3,7 +3,7 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.11.30
+Version: 26.12.3
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -22,10 +22,10 @@ BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires: rpm-build
 BuildRequires: smartmet-utils-devel >= 26.11.9
-BuildRequires: smartmet-library-newbase-devel >= 26.11.18
-BuildRequires: smartmet-library-spine-devel >= 26.11.13
-BuildRequires: smartmet-library-macgyver-devel >= 26.11.13
-BuildRequires: smartmet-library-trax-devel >= 26.11.13
+BuildRequires: smartmet-library-newbase-devel >= 26.12.3
+BuildRequires: smartmet-library-spine-devel >= 26.12.3
+BuildRequires: smartmet-library-macgyver-devel >= 26.12.3
+BuildRequires: smartmet-library-trax-devel >= 26.12.3
 BuildRequires: %{smartmet_boost}-devel
 BuildRequires: gcc-c++
 BuildRequires: gdal312-devel
@@ -50,10 +50,10 @@ Requires: libaec
 Requires: libcurl
 Requires: openjpeg2
 Requires: libwebp13 >= 1.3.2
-Requires: smartmet-library-newbase >= 26.11.18
-Requires: smartmet-library-macgyver >= 26.11.13
-Requires: smartmet-library-spine >= 26.11.13
-Requires: smartmet-library-trax >= 26.11.13
+Requires: smartmet-library-newbase >= 26.12.3
+Requires: smartmet-library-macgyver >= 26.12.3
+Requires: smartmet-library-spine >= 26.12.3
+Requires: smartmet-library-trax >= 26.12.3
 Requires: smartmet-topography-data >= 1.0.0
 #TestRequires: %{smartmet_boost}-devel
 #TestRequires: gcc-c++
@@ -61,10 +61,10 @@ Requires: smartmet-topography-data >= 1.0.0
 #TestRequires: gdal312-devel
 #TestRequires: geos313-devel
 #TestRequires: libwebp13-devel >= 1.3.2
-#TestRequires: smartmet-library-macgyver-devel >= 26.11.13
-#TestRequires: smartmet-library-newbase-devel >= 26.11.18
-#TestRequires: smartmet-library-spine-devel >= 26.11.13
-#TestRequires: smartmet-library-trax-devel >= 26.11.13
+#TestRequires: smartmet-library-macgyver-devel >= 26.12.3
+#TestRequires: smartmet-library-newbase-devel >= 26.12.3
+#TestRequires: smartmet-library-spine-devel >= 26.12.3
+#TestRequires: smartmet-library-trax-devel >= 26.12.3
 #TestRequires: smartmet-test-data >= 26.10.30
 #TestRequires: smartmet-qdtools-test-data >= 26.11.3
 
@@ -96,10 +96,10 @@ rm -rf $RPM_BUILD_ROOT
 Summary: FMI Grid File library development files
 Provides: %{SPECNAME}-devel
 Requires: %{SPECNAME} = %{version}-%{release}
-Requires: smartmet-library-newbase-devel >= 26.11.18
-Requires: smartmet-library-spine-devel
-Requires: smartmet-library-macgyver-devel >= 26.11.13
-Requires: smartmet-library-trax-devel
+Requires: smartmet-library-newbase-devel >= 26.12.3
+Requires: smartmet-library-spine-devel >= 26.12.3
+Requires: smartmet-library-macgyver-devel >= 26.12.3
+Requires: smartmet-library-trax-devel >= 26.12.3
 Requires: %{smartmet_boost}-devel
 Requires: libcurl-devel
 Requires: gdal312-devel
@@ -129,6 +129,9 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-1.fmi
+- Repackaged due to the ABI change of the date library in macgyver
+
 * Mon Nov 30 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.11.30-1.fmi
 - GDAL error messages are now included in the exceptions thrown when a GDAL call fails
 - Fixed a crash in reading NetCDF files when the coordinate transformation to latlon cannot be created
