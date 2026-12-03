@@ -4,7 +4,7 @@
 Summary: grid file handling library
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-grid-files
@@ -129,6 +129,12 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
+- Fixed binary writers and readers (write_uint64, write_int8, BitArrayWriter, MemoryWriter, BitLine), several stack buffer overflows and endless loops
+- GRIB fixes: GRIB1 number included in average, world mercator, negative LoV, second order group length overflow, too short IEEE bitmaps, reduced Gaussian PROJ strings
+- Grid coordinate fixes: nearest grid point between columns, latlon and rotated latlon coordinates, copied grid definitions, the land-sea mask at the North Pole and 180E
+- UTC conversion without the TZ environment variable, streamline and file reading fixes
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-1.fmi
 - Repackaged due to the ABI change of the date library in macgyver
 
