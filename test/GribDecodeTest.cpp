@@ -1231,6 +1231,74 @@ BOOST_AUTO_TEST_CASE(grib2_simple_packing_round_trip)
       });
 }
 
+// The reference value of the simple packing is a float. When the smallest value scaled by 10^D
+// is not a float, the reference value must be rounded down: rounded up, the smallest values were
+// packed as negative numbers, which wrapped around (here D=3 and E=-10, i.e. a packing finer than
+// the precision of a float at 123456.7)
+
+BOOST_AUTO_TEST_CASE(simple_packing_reference_value_is_not_above_the_smallest_value)
+{
+  requireFixture(CONFIG);
+
+  const std::vector<float> testValues = {123456.7F, 123456.8F, 123457.5F, 123460.0F};
+
+  withFmiErrors(
+      [&]
+      {
+        // GRIB1
+        {
+          using namespace GRIB1;
+          GRID::GridFile gf;
+          gf.read(DIR + "/grib1_regular_ll.grib");
+          auto *original = dynamic_cast<GRIB1::Message *>(gf.getMessageByIndex(0));
+          BOOST_TEST_REQUIRE(original != nullptr);
+          const std::size_t size = original->getGridOriginalValueCount();
+
+          GRIB1::Message msg(*original);
+          msg.setProperty(Property::DataSection::BinaryScaleFactor, Int64(-10));
+          msg.setProperty(Property::ProductSection::DecimalScaleFactor, Int64(3));
+          msg.setProperty(Property::DataSection::BitsPerValue, Int64(0));
+
+          T::ParamValue_vec values;
+          for (std::size_t i = 0; i < size; i++)
+            values.push_back(testValues[i % testValues.size()]);
+          msg.setGridValues(values);
+
+          auto section = msg.getDataSection();
+          BOOST_TEST_REQUIRE(bool(section));
+          T::ParamValue_vec decoded;
+          section->decodeValues(decoded);
+          BOOST_TEST_REQUIRE(decoded.size() == size);
+          for (std::size_t i = 0; i < testValues.size(); i++)
+            BOOST_TEST(std::fabs(decoded[i] - values[i]) < 0.02,
+                       "GRIB1 value " << i << " is " << decoded[i] << ", expected " << values[i]);
+        }
+
+        // GRIB2
+        {
+          using namespace GRIB2;
+          GRIB2::Message msg;
+          msg.setProperty(Property::RepresentationSection::RepresentationTemplateNumber,
+                          Int64(RepresentationSection::Template::GridDataRepresentation));
+          msg.setProperty(Property::RepresentationSection::Packing::BinaryScaleFactor, Int64(-10));
+          msg.setProperty(Property::RepresentationSection::Packing::DecimalScaleFactor, Int64(3));
+
+          T::ParamValue_vec values(testValues.begin(), testValues.end());
+          msg.setGridValues(values);
+
+          auto section = msg.getRepresentationSection();
+          BOOST_TEST_REQUIRE(bool(section));
+          for (std::size_t i = 0; i < testValues.size(); i++)
+          {
+            T::ParamValue value = ParamValueMissing;
+            BOOST_TEST_REQUIRE(section->getValueByIndex(i, value));
+            BOOST_TEST(std::fabs(value - testValues[i]) < 0.02,
+                       "GRIB2 value " << i << " is " << value << ", expected " << testValues[i]);
+          }
+        }
+      });
+}
+
 // CCSDS packing: the "MSB first" and "3 byte samples" flags of the message describe the unpacked
 // samples of the encoder, not the packed data, so the values do not depend on them (ecCodes
 // ignores them as well)

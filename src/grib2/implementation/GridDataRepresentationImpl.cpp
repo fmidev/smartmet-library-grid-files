@@ -1,6 +1,7 @@
 #include "GridDataRepresentationImpl.h"
 #include <macgyver/Exception.h>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 #include "../../common/GeneralFunctions.h"
@@ -492,7 +493,13 @@ void GridDataRepresentationImpl::encodeValues(Message *message,T::ParamValue_vec
     // The values are decoded as (R + X * 2^E) * 10^-D, so the reference value is the
     // smallest value scaled by 10^D.
 
-    float referenceValue = minValue * std::pow(10.0, D);
+    // The reference value is stored as a float: it must not be rounded above the smallest
+    // scaled value, or the smallest values would be packed as negative numbers.
+
+    double scaledMinValue = C_DOUBLE(minValue) * std::pow(10.0, D);
+    float referenceValue = scaledMinValue;
+    if (C_DOUBLE(referenceValue) > scaledMinValue)
+      referenceValue = std::nextafter(referenceValue,-std::numeric_limits<float>::infinity());
     float R = referenceValue;
 
 
@@ -502,8 +509,12 @@ void GridDataRepresentationImpl::encodeValues(Message *message,T::ParamValue_vec
     {
       // The biggest packed value must fit into the bits
 
+      // (counted from the reference value, which may be below the smallest scaled value)
+
       double diff = C_DOUBLE(maxValue) - C_DOUBLE(minValue);
-      UInt64 valuesInRange = C_UINT64(std::ceil(diff * std::pow(10.0, D) / std::pow(2.0, E)));
+      UInt64 valuesInRange = 0;
+      if (diff > 0)
+        valuesInRange = C_UINT64(std::ceil((C_DOUBLE(maxValue) * std::pow(10.0, D) - C_DOUBLE(referenceValue)) / std::pow(2.0, E)));
 
       while (bits < 63  &&  (C_UINT64(1) << bits) <= valuesInRange)
         bits++;
@@ -524,11 +535,14 @@ void GridDataRepresentationImpl::encodeValues(Message *message,T::ParamValue_vec
       // Bitmap required
     }
 
-    const float Efac = std::pow(2.0, E);
-    const float Dfac = std::pow(10, -D);
+    // Doubles: the float values lose the precision of the packing when it is finer than theirs
+    const double Efac = std::pow(2.0, E);
+    const double Dfac = std::pow(10.0, -D);
 
-    const float RDfac = R * Dfac;
-    const float EDfac = Efac * Dfac;
+    const double RDfac = C_DOUBLE(R) * Dfac;
+    const double EDfac = Efac * Dfac;
+
+    const UInt64 maxPackedValue = (bits < 64 ? (C_UINT64(1) << bits) - 1 : ~C_UINT64(0));
 
     uint totalBits = (valueCount * bits);
 
@@ -544,10 +558,15 @@ void GridDataRepresentationImpl::encodeValues(Message *message,T::ParamValue_vec
     {
       if (value != ParamValueMissing)
       {
-        float Y = value;
-        float X = (Y - RDfac) / EDfac;
+        double Y = value;
+        double X = (Y - RDfac) / EDfac;
 
-        auto v = C_UINT64(round(X));
+        // A packed value is never negative and fits into the bits
+        UInt64 v = 0;
+        if (X > 0)
+          v = C_UINT64(round(X));
+        if (bits < 64  &&  v > maxPackedValue)
+          v = maxPackedValue;
         bitArrayWriter.writeBits(bits,v);
       }
     }

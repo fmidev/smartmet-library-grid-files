@@ -3,6 +3,7 @@
 #include <macgyver/StringConversion.h>
 #include <macgyver/FastMath.h>
 #include <cstring>
+#include <limits>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -488,7 +489,13 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
     // The values are decoded as (R + X * 2^E) * 10^-D, so the reference value is the
     // smallest value scaled by 10^D.
 
-    std::float_t referenceValue = minValue * std::pow(10.0, D);
+    // The reference value is stored as a float: it must not be rounded above the smallest
+    // scaled value, or the smallest values would be packed as negative numbers.
+
+    double scaledMinValue = C_DOUBLE(minValue) * std::pow(10.0, D);
+    std::float_t referenceValue = scaledMinValue;
+    if (C_DOUBLE(referenceValue) > scaledMinValue)
+      referenceValue = std::nextafter(referenceValue,-std::numeric_limits<std::float_t>::infinity());
     double R = referenceValue;
 
 
@@ -498,8 +505,12 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
     {
       // The biggest packed value must fit into the bits
 
+      // (counted from the reference value, which may be below the smallest scaled value)
+
       double diff = C_DOUBLE(maxValue) - C_DOUBLE(minValue);
-      UInt64 valuesInRange = C_UINT64(std::ceil(diff * std::pow(10.0, D) / std::pow(2.0, E)));
+      UInt64 valuesInRange = 0;
+      if (diff > 0)
+        valuesInRange = C_UINT64(std::ceil((C_DOUBLE(maxValue) * std::pow(10.0, D) - C_DOUBLE(referenceValue)) / std::pow(2.0, E)));
 
       while (bits < 63  &&  (C_UINT64(1) << bits) <= valuesInRange)
         bits++;
@@ -526,6 +537,8 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
     const double RDfac = R * Dfac;
     const double EDfac = Efac * Dfac;
 
+    const UInt64 maxPackedValue = (bits < 64 ? (C_UINT64(1) << bits) - 1 : ~C_UINT64(0));
+
     uint totalBits = (valueCount * bits);
 
     uint dataSize = totalBits / 8;
@@ -543,7 +556,12 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
         double Y = value;
         double X = (Y - RDfac) / EDfac;
 
-        auto v = C_UINT64(round(X));
+        // A packed value is never negative and fits into the bits
+        UInt64 v = 0;
+        if (X > 0)
+          v = C_UINT64(round(X));
+        if (bits < 64  &&  v > maxPackedValue)
+          v = maxPackedValue;
         bitArrayWriter.writeBits(bits,v);
       }
     }
