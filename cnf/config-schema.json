@@ -1,0 +1,98 @@
+{
+  "schema": "smartmet-config-schema/1",
+  "module": "libraries.grid-files",
+  "package": "smartmet-library-grid-files",
+  "format": "gridconf",
+  "doc": "grid-files library configuration (grid-files.conf, named by smartmet.library.grid-files.configFile): the parameter, level, forecast type and geometry definition files used to identify grid content, and the topography files. The definition files are reloaded when they change.",
+  "defs": {
+    "files": { "type": "array", "items": { "type": "string", "format": "path", "pathBase": "absolute" } },
+    "requiredFiles": { "$ref": "files", "mandatory": true, "doc": "Must be written as an array [ ... ] (possibly empty)." },
+    "file": { "type": "string", "format": "path", "pathBase": "absolute" }
+  },
+  "root": {
+    "type": "group",
+    "settings": {
+      "smartmet": {
+        "type": "group",
+        "settings": {
+          "library": {
+            "type": "group",
+            "settings": {
+              "grid-files": {
+                "type": "group",
+                "settings": {
+                  "grib": {
+                    "type": "group",
+                    "settings": {
+                      "parameterDef": { "$ref": "requiredFiles", "doc": "GRIB parameter definitions." },
+                      "tableDef": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" },
+                      "unitDef": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" }
+                    }
+                  },
+                  "grib1": {
+                    "type": "group",
+                    "settings": {
+                      "parameterDef": { "$ref": "requiredFiles", "doc": "GRIB1 parameter definitions." },
+                      "levelDef": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" },
+                      "timeRangeDef": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" }
+                    }
+                  },
+                  "grib2": {
+                    "type": "group",
+                    "settings": {
+                      "parameterDef": { "$ref": "requiredFiles", "doc": "GRIB2 parameter definitions." },
+                      "levelDef": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" },
+                      "timeRangeDef": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" }
+                    }
+                  },
+                  "fmi": {
+                    "type": "group",
+                    "settings": {
+                      "parameterDef": { "$ref": "requiredFiles", "doc": "FMI parameter definitions." },
+                      "levelDef": { "$ref": "requiredFiles", "doc": "FMI level definitions." },
+                      "forecastTypeDef": { "$ref": "requiredFiles", "doc": "Forecast type definitions." },
+                      "processingTypeDef": { "$ref": "files", "doc": "Processing type definitions." },
+                      "aggregationDef": { "$ref": "files", "doc": "Aggregation definitions." },
+                      "geometryDef": { "$ref": "requiredFiles", "doc": "Geometry definitions." },
+                      "geometryGroupDef": { "$ref": "files", "doc": "Geometry group definitions." },
+                      "parametersFromGrib": { "$ref": "requiredFiles", "doc": "GRIB to FMI parameter mappings." },
+                      "parametersFromNetCdf": { "$ref": "files", "doc": "NetCDF to FMI parameter mappings." },
+                      "parametersFromNewbase": { "$ref": "requiredFiles", "doc": "Newbase to FMI parameter mappings." },
+                      "levelsFromGrib1": { "$ref": "requiredFiles", "doc": "GRIB1 to FMI level mappings." },
+                      "levelsFromGrib2": { "$ref": "requiredFiles", "doc": "GRIB2 to FMI level mappings." },
+                      "levelsFromNewbase": { "$ref": "files", "doc": "Newbase to FMI level mappings." },
+                      "parametersFromGrib1": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10; use parametersFromGrib" },
+                      "parametersFromGrib2": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10; use parametersFromGrib" },
+                      "producersFromGrib": { "$ref": "files", "removed": "not read since smartmet-library-grid-files 21.10" }
+                    }
+                  },
+                  "netcdf": {
+                    "type": "group",
+                    "settings": {
+                      "parameterDef": { "$ref": "requiredFiles", "doc": "NetCDF parameter definitions." }
+                    }
+                  },
+                  "newbase": {
+                    "type": "group",
+                    "settings": {
+                      "parameterDef": { "$ref": "requiredFiles", "doc": "Newbase parameter definitions." }
+                    }
+                  },
+                  "map": {
+                    "type": "group",
+                    "doc": "Topography for map images; a file that cannot be opened is silently not used.",
+                    "settings": {
+                      "land-sea-mask-file": { "$ref": "file", "default": "" },
+                      "land-shading-file": { "$ref": "file", "default": "" },
+                      "sea-shading-file": { "$ref": "file", "default": "" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

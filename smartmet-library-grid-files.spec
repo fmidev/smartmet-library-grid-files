@@ -9,7 +9,7 @@
 Summary: grid file handling library
 Name: %{SPECNAME}
 Version: 26.12.4
-Release: 4%{?dist}.fmi
+Release: 5%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-grid-files
@@ -99,6 +99,9 @@ rm -rf $RPM_BUILD_ROOT
 %files
 %defattr(0775,root,root,0775)
 %{_libdir}/libsmartmet-%{DIRNAME}.so
+%defattr(0644,root,root,0755)
+%dir %{_datadir}/smartmet/config-schema
+%{_datadir}/smartmet/config-schema/libraries.grid-files.json
 
 %package -n %{SPECNAME}-devel
 Summary: FMI Grid File library development files
@@ -137,6 +140,9 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Fri Dec 04 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-5.fmi
+- Added a schema of the configuration settings, installed as /usr/share/smartmet/config-schema/libraries.grid-files.json
+
 * Fri Dec 04 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-4.fmi
 - Strings are formatted with fmt::format into std::string instead of sprintf into character buffers of fixed size
 - The string splitting functions, getInt and parseUnits no longer limit the length of their input
