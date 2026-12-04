@@ -3168,6 +3168,7 @@ void splitCsvLine(char *st,std::vector<std::vector<std::string>>& records)
   uint c = 1;
   field[0] = st;
   char *p = st;
+  char lastSeparator = '\0';
   while (*p != '\0'  &&  c < 100)
   {
     if (*p == '"')
@@ -3175,6 +3176,7 @@ void splitCsvLine(char *st,std::vector<std::vector<std::string>>& records)
 
     if ((*p == ';'  || *p == '\n') && !ind)
     {
+      lastSeparator = *p;
       *p = '\0';
       //printf("[%s]",field[c-1]);
       p++;
@@ -3187,8 +3189,9 @@ void splitCsvLine(char *st,std::vector<std::vector<std::string>>& records)
     }
   }
 
-  // The last line of a file may end without a newline
-  if (*field[c-1] != '\0')
+  // The last line of a file may end without a newline: its last field is then not ended
+  // yet, also when it is an empty field after a separator
+  if (*field[c-1] != '\0'  ||  lastSeparator == ';')
     c++;
 
   //printf("\n");

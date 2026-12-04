@@ -386,6 +386,21 @@ BOOST_AUTO_TEST_CASE(csv_file_without_a_final_newline)
   BOOST_CHECK_EQUAL(records[1][2], "f");
 }
 
+// An empty last field is kept also on a last line without a newline
+
+BOOST_AUTO_TEST_CASE(csv_file_with_an_empty_last_field_and_no_final_newline)
+{
+  GridTest::TempFile file("a;b;\nd;e;");
+  std::vector<std::vector<std::string>> records;
+  readCsvFile(file.name().c_str(), records);
+  BOOST_REQUIRE_EQUAL(records.size(), 2U);
+  BOOST_REQUIRE_EQUAL(records[0].size(), 3U);
+  BOOST_REQUIRE_EQUAL(records[1].size(), 3U);
+  BOOST_CHECK_EQUAL(records[0][2], "");
+  BOOST_CHECK_EQUAL(records[1][1], "e");
+  BOOST_CHECK_EQUAL(records[1][2], "");
+}
+
 // A polygon reaching outside the grid gives only points of the grid
 
 BOOST_AUTO_TEST_CASE(points_inside_a_polygon_reaching_outside_the_grid)
