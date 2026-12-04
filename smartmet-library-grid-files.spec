@@ -3,8 +3,8 @@
 %define SPECNAME smartmet-library-%{DIRNAME}
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.3
-Release: 2%{?dist}.fmi
+Version: 26.12.4
+Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-grid-files
@@ -129,6 +129,51 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Fri Dec 4 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-1.fmi
+- Fix grid point values of GRIB fields with a negative decimal scale factor
+- Use the bitmap of the earlier field when the GRIB2 bitmap indicator is 254
+- Fix GRIB2 latlon grids whose direction increments are not given
+- Fix the Earth size of GRIB2 grids on WGS84, GRS80, IAU65 and producer defined shapes
+- Apply the bitmap when decoding PNG packed GRIB2 fields
+- Identify the most specific GRIB parameter definition also when a less specific one is cached
+- Fix latlon grids accepting a point outside the grid in the j direction
+- Fix the value modification operations of grid values
+- Keep the fractions of NetCDF time values
+- Keep the precision of numeric NetCDF attributes
+- Accept a time zone at the end of NetCDF time units
+- Keep the last field of a CSV file that does not end with a newline
+- Leave out the points outside the grid from the points inside a polygon
+- Fix time periods with a unit name containing the letter s
+- Fix the data positions of NetCDF variables with levels
+- Read NetCDF record variables
+- Apply the value modification when contouring in the geometry of the data
+- Fix the projection centre of GRIB2 azimuthal grids truncated to whole degrees
+- Use the scale factor of the file in GRIB2 transverse Mercator grids
+- Fix the row count of GRIB2 rotated and stretched Gaussian grids
+- Set and return the probability properties of GRIB2 product templates
+- Do not share a cached spatial reference between different GRIB2 grids
+- Apply the value modification to the grid values inside a polygon
+- Return original coordinates for the values inside a polygon path
+- Fix GRIB1 rotated latlon grids whose direction increments are not given
+- Find the grid point of latlon grids scanned from east to west
+- Fix GRIB2 latlon grids scanned from east to west without direction increments
+- Fix the GRIB2 simple packing encoder with a decimal scale factor
+- Decode CCSDS packed GRIB2 fields whatever their sample layout flags are
+- Do not leave the spatial reference of a failed GRIB2 grid in the cache
+- Fix the GRIB1 simple packing encoder with a decimal scale factor
+- Do not leave the spatial reference of a failed GRIB1 grid in the cache
+- Do not share a cached spatial reference between different GRIB1 grids
+- Read the angles of a GRIB1 Albers grid in millidegrees
+- Do not leave the spatial reference of a failed geometry definition in the cache
+- Read the GRIB1 row lengths of a reduced grid with vertical coordinates
+- Key the coordinate list value cache by modification, coordinate order and file
+- Use the WGS84 flattening for GRIB2 shape of the Earth 5
+- Use scale factor 1 for KKJ transverse Mercator geometries
+- Treat HTTP error statuses as read errors in the HTTP and HTTPS clients
+- Do not refuse GRIB1 Albers grids whose southern pole octets are 0 0
+- Never destroy the static coordinate converter and spatial reference caches
+- Read the polygon values with a value modification in one batch
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
 - Fixed binary writers and readers (write_uint64, write_int8, BitArrayWriter, MemoryWriter, BitLine), several stack buffer overflows and endless loops
 - GRIB fixes: GRIB1 number included in average, world mercator, negative LoV, second order group length overflow, too short IEEE bitmaps, reduced Gaussian PROJ strings
