@@ -8,8 +8,8 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.4
-Release: 5%{?dist}.fmi
+Version: 26.12.7
+Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-grid-files
@@ -140,6 +140,10 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Mon Dec 07 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.7-1.fmi
+- GRIB1 simple packing: the values are packed with the reference value as it is stored in an IBM float
+- Fixed the IEEE to IBM float conversion to obey the aliasing rules: an optimizing compiler could convert every value to zero
+
 * Fri Dec 04 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.4-5.fmi
 - Added a schema of the configuration settings, installed as /usr/share/smartmet/config-schema/libraries.grid-files.json
 
