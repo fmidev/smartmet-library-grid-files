@@ -32,6 +32,7 @@
 #include <cstddef>
 #include <utility>
 #include "TestCommon.h"
+#include "../src/common/GeneralFunctions.h"
 #include "../src/grid/GridFile.h"
 #include "../src/grid/GridValueList.h"
 #include "../src/grid/Message.h"
@@ -1390,6 +1391,100 @@ BOOST_AUTO_TEST_CASE(simple_packing_reference_value_is_not_above_the_smallest_va
             BOOST_TEST(std::fabs(value - testValues[i]) < 0.02,
                        "GRIB2 value " << i << " is " << value << ", expected " << testValues[i]);
           }
+        }
+      });
+}
+
+// An IBM float has 21-24 significant bits and ieee2ibm cuts the extra bits of a float, so the
+// largest and the nearest value an IBM float stores exactly are calculated separately
+
+BOOST_AUTO_TEST_CASE(ibm_float_floor_and_round)
+{
+  const std::vector<double> testValues = {101325.03, -70000.1,  -37123.456, 0.001234567, -0.001234567,
+                                          1.0,       -1.0,      16.0,       -16.0,       1048576.0,
+                                          273.15,    -273.15,   1e-20,      -1e20,       0.0};
+  for (double value : testValues)
+  {
+    const float lo = ibmFloatFloor(value);
+    const float nearest = ibmFloatRound(value);
+    const double unit = std::fabs(value) / 1048576;  // an IBM float has at least 21 bits
+
+    BOOST_TEST(lo <= value, "floor of " << value << " is " << lo);
+    BOOST_TEST(value - lo <= unit, "floor of " << value << " is " << lo);
+    BOOST_TEST(std::fabs(value - nearest) <= unit / 2, "nearest of " << value << " is " << nearest);
+    BOOST_TEST(ibm2ieee(ieee2ibm(lo)) == lo, "floor " << lo << " changes as an IBM float");
+    BOOST_TEST(ibm2ieee(ieee2ibm(nearest)) == nearest,
+               "nearest " << nearest << " changes as an IBM float");
+  }
+
+  // Values an IBM float stores exactly stay as they are
+  BOOST_TEST(ibmFloatFloor(-70000.0625) == -70000.0625F);
+  BOOST_TEST(ibmFloatFloor(101325.0625) == 101325.0625F);
+  BOOST_TEST(ibmFloatRound(0.5) == 0.5F);
+}
+
+// The reference value of GRIB1 is written as an IBM float. The values must be packed with the
+// reference value the file will have: packed with a float which loses bits as an IBM float, all
+// the values were read back with another reference value, which with a negative smallest value
+// was also above it.
+
+BOOST_AUTO_TEST_CASE(grib1_simple_packing_reference_value_is_an_ibm_float)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      [&]
+      {
+        using namespace GRIB1;
+        GRID::GridFile gf;
+        gf.read(DIR + "/grib1_regular_ll.grib");
+        auto *original = dynamic_cast<GRIB1::Message *>(gf.getMessageByIndex(0));
+        BOOST_TEST_REQUIRE(original != nullptr);
+        const std::size_t size = original->getGridOriginalValueCount();
+
+        struct Case
+        {
+          std::vector<float> values;
+          int decimalScaleFactor;
+          double tolerance;
+        };
+        const std::vector<Case> cases = {{{-70.0001F, -70.0F, -20.5F, 3.25F}, 3, 1e-4},
+                                         {{101325.03F, 101326.5F, 101400.0F, 99999.0F}, 0, 0.02},
+                                         {{101325.03F}, 0, 0.04}};  // a constant field: 1/16 units
+
+        for (const auto &c : cases)
+        {
+          GRIB1::Message msg(*original);
+          msg.setProperty(Property::DataSection::BinaryScaleFactor, Int64(-10));
+          msg.setProperty(Property::ProductSection::DecimalScaleFactor, Int64(c.decimalScaleFactor));
+          msg.setProperty(Property::DataSection::BitsPerValue, Int64(0));
+
+          T::ParamValue_vec values;
+          for (std::size_t i = 0; i < size; i++)
+            values.push_back(c.values[i % c.values.size()]);
+          msg.setGridValues(values);
+
+          auto section = msg.getDataSection();
+          BOOST_TEST_REQUIRE(bool(section));
+
+          const float reference = section->getReferenceValue();
+          BOOST_TEST(ibm2ieee(ieee2ibm(reference)) == reference,
+                     "The reference value " << reference << " is written as "
+                                            << ibm2ieee(ieee2ibm(reference)));
+          if (c.values.size() > 1)
+          {
+            const double smallest = *std::min_element(c.values.begin(), c.values.end()) *
+                                    std::pow(10.0, c.decimalScaleFactor);
+            BOOST_TEST(reference <= smallest,
+                       "The reference value " << reference << " is above " << smallest);
+          }
+
+          T::ParamValue_vec decoded;
+          section->decodeValues(decoded);
+          BOOST_TEST_REQUIRE(decoded.size() == size);
+          for (std::size_t i = 0; i < c.values.size(); i++)
+            BOOST_TEST(std::fabs(decoded[i] - values[i]) < c.tolerance,
+                       "Value " << i << " is " << decoded[i] << ", expected " << values[i]);
         }
       });
 }

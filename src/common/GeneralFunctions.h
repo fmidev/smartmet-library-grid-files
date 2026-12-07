@@ -54,6 +54,8 @@ uint stringToId(const char *str);
 
 float ibm2ieee(float ibmFloat);
 float ieee2ibm(float value);
+float ibmFloatFloor(double value);
+float ibmFloatRound(double value);
 
 int timePeriodToSeconds(const char *timePeriod);
 

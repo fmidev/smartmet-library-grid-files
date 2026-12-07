@@ -3,7 +3,6 @@
 #include <macgyver/StringConversion.h>
 #include <macgyver/FastMath.h>
 #include <cstring>
-#include <limits>
 #include <ostream>
 #include <string>
 #include <vector>
@@ -489,13 +488,13 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
     // The values are decoded as (R + X * 2^E) * 10^-D, so the reference value is the
     // smallest value scaled by 10^D.
 
-    // The reference value is stored as a float: it must not be rounded above the smallest
+    // The reference value is stored as an IBM float, which has 21-24 significant bits. The
+    // values are packed with the value the file will have, or they would all be decoded with
+    // another reference value than they were packed with. It must not be above the smallest
     // scaled value, or the smallest values would be packed as negative numbers.
 
     double scaledMinValue = C_DOUBLE(minValue) * std::pow(10.0, D);
-    std::float_t referenceValue = scaledMinValue;
-    if (C_DOUBLE(referenceValue) > scaledMinValue)
-      referenceValue = std::nextafter(referenceValue,-std::numeric_limits<std::float_t>::infinity());
+    std::float_t referenceValue = ibmFloatFloor(scaledMinValue);
     double R = referenceValue;
 
 
@@ -518,7 +517,7 @@ void SimplePacking::encodeValues(Message *message,T::ParamValue_vec& values)
       // A constant field is decoded as its reference value without the decimal scaling
 
       if (bits == 0)
-        R = minValue;
+        R = ibmFloatRound(minValue);
     }
     else
     {

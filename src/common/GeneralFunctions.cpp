@@ -20,6 +20,7 @@
 #include <openssl/err.h>
 #include <macgyver/Exception.h>
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -300,7 +301,8 @@ void ieee2ibm(void *to, void *from, int len)
   for (; len-- > 0; to = (char *)to + 4, from = (char *)from + 4)
   {
     /* split into sign, exponent, and fraction */
-    fr = *(unsigned *)from; /* pick up value */
+    memcpy(&fr, from, 4);   /* pick up value (a cast would break the aliasing rules, and
+                               an optimizing compiler may then convert every value to zero) */
     sgn = fr >> 31;         /* save sign */
     fr <<= 1;               /* shift sign out */
     exp = fr >> 24;         /* save exponent */
@@ -333,7 +335,8 @@ void ieee2ibm(void *to, void *from, int len)
   done:
     /* put the pieces back together and return it */
     fr = (fr >> 8) | (exp << 24) | (sgn << 31);
-    *(unsigned *)to = htonl(fr);
+    fr = htonl(fr);
+    memcpy(to, &fr, 4);
   }
 }
 
@@ -376,6 +379,63 @@ float ibm2ieee(float ibmFloat)
     int exp = (a & 127) - 64;
 
     return (float)(sgn * int_power(16.0, exp - 6) * mant);
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP, "Operation failed!", nullptr);
+  }
+}
+
+
+
+namespace
+{
+// The value as a multiple of the unit of its IBM float: an IBM float is a 24 bit fraction
+// times a power of 16, so a value below 16^e has the unit 16^(e-6).
+
+double ibmFloatUnit(double value)
+{
+  int k = 0;
+  std::frexp(value, &k);                      // |value| < 2^k
+  int e = (k >= 0 ? (k + 3) / 4 : -((-k) / 4));   // the smallest e with 2^k <= 16^e
+  return std::ldexp(1.0, 4 * (e - 6));
+}
+}  // namespace
+
+
+
+/*! \brief Returns the largest value not above the given value which an IBM float stores
+           exactly (ieee2ibm cuts the extra bits of a float instead, i.e. rounds towards zero). */
+
+float ibmFloatFloor(double value)
+{
+  try
+  {
+    if (value == 0 || !std::isfinite(value))
+      return C_FLOAT(value);
+
+    double unit = ibmFloatUnit(value);
+    return C_FLOAT(std::floor(value / unit) * unit);
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP, "Operation failed!", nullptr);
+  }
+}
+
+
+
+/*! \brief Returns the value nearest to the given value which an IBM float stores exactly. */
+
+float ibmFloatRound(double value)
+{
+  try
+  {
+    if (value == 0 || !std::isfinite(value))
+      return C_FLOAT(value);
+
+    double unit = ibmFloatUnit(value);
+    return C_FLOAT(std::round(value / unit) * unit);
   }
   catch (...)
   {
