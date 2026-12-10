@@ -185,6 +185,15 @@ int compare_points(const void *p1, const void *p2)
 
 
 
+/*! \brief Packs a grid point into a set key. Points outside the grid may have negative coordinates, convertToGridPoints() leaves them out. */
+
+UInt64 pointKey(int x, int y)
+{
+  return (C_UINT64(static_cast<uint32_t>(y)) << 32) | static_cast<uint32_t>(x);
+}
+
+
+
 /*! \brief Adds integer grid points along the given line segment into the supplied set. */
 
 void addLine(double x1, double y1, double x2, double y2, std::set<UInt64> &cList)
@@ -211,7 +220,7 @@ void addLine(double x1, double y1, double x2, double y2, std::set<UInt64> &cList
 
       for (int y = yStart; y <= yEnd; y++)
       {
-        UInt64 p = (((UInt64) y) << 32) + (UInt64) x1;
+        UInt64 p = pointKey(C_INT(x1),y);
         //if (cList.find(p) == cList.end())
         cList.insert(p);
       }
@@ -236,7 +245,7 @@ void addLine(double x1, double y1, double x2, double y2, std::set<UInt64> &cList
 
       for (int x = xStart; x <= xEnd; x++)
       {
-        UInt64 p = (((UInt64) round(y1)) << 32) + (UInt64) x;
+        UInt64 p = pointKey(x,C_INT(std::lround(y1)));
         //if (cList.find(p) == cList.end())
         cList.insert(p);
       }
@@ -262,7 +271,7 @@ void addLine(double x1, double y1, double x2, double y2, std::set<UInt64> &cList
 
       if ((xx - C_INT(xx)) == 0)
       {
-        UInt64 p = (((UInt64)y) << 32) + (UInt64)xx;
+        UInt64 p = pointKey(C_INT(xx),y);
         //if (cList.find(p) == cList.end())
         cList.insert(p);
       }
@@ -386,7 +395,7 @@ void addScanlineSpans(std::vector<double> &nodeX, int nodes, int minX, int maxX,
 
       for (int x = xStart; x <= xEnd; x++)
       {
-        UInt64 p = (C_UINT64(y)<< 32) + (UInt64)x;
+        UInt64 p = pointKey(x,y);
         //if (cList.find(p) == cList.end())
         cList.insert(p);
       }
@@ -1565,8 +1574,9 @@ bool getLineIntersectionPoint(double x1, double y1, double x2, double y2, double
   {
     //printf("getLineIntersectionPoint(%f,%f - %f,%f    %f,%f - %f,%f\n",x1,y1,x2,y2,x3,y3,x4,y4);
 
-    int k1 = (int) (10000 * (x2 - x1) / (y2 - y1));
-    int k2 = (int) (10000 * (x4 - x3) / (y4 - y3));
+    // Truncated as doubles, since the slopes can be infinite or out of the int range
+    double k1 = std::trunc(10000 * (x2 - x1) / (y2 - y1));
+    double k2 = std::trunc(10000 * (x4 - x3) / (y4 - y3));
     if (k1 == k2)  // No intersection
       return false;
 
