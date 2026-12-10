@@ -28,6 +28,8 @@ extern "C"
   #include <webp/mux.h>
 };
 
+#include <vector>
+
 
 namespace SmartMet
 {
@@ -201,7 +203,8 @@ void jpeg_save(const char *filename, const uint *image, int image_height,int ima
 
     jpeg_create_compress(&cinfo);
 
-    if ((outfile = fopen(filename, "wbe")) == nullptr)
+    outfile = fopen(filename, "wbe");
+    if (outfile == nullptr)
     {
       jpeg_destroy_compress(&cinfo);
       Fmi::Exception exception(BCP,"Cannot create the JPG file!");
@@ -1259,9 +1262,7 @@ int webp_anim_save_ARGB(const char *filename,
 
   FILE* file = nullptr;
 
-  uint* newImage[numberOfImages];
-  for (int i = 0; i < numberOfImages; i++)
-    newImage[i] = nullptr;
+  std::vector<uint*> newImage(numberOfImages,nullptr);
 
   try
   {

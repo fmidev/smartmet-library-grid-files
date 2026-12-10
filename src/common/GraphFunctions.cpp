@@ -2360,7 +2360,7 @@ void getStreamlines(T::ParamValue_vec &gridValues, std::vector<T::Coordinate> *c
 
     flipDirections(gridValues, width, height, direction);
 
-    uint dataSize = 100000;
+    constexpr uint dataSize = 100000;
     uchar data[dataSize];
 
     for (int y = 0; y <= height; y = y + yStep)

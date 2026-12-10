@@ -392,7 +392,7 @@ void DataFetcher_network::getFileHeaders(uint serverType,uint protocol,const cha
 
     if (client)
     {
-      int dataSize = 20000;
+      constexpr int dataSize = 20000;
       char data[dataSize];
 
       auto n = client->getHeaderData(server,filename,dataSize,data);

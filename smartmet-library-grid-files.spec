@@ -142,6 +142,7 @@ libraries, the grid engine and the plugins using it
 %changelog
 * Thu Dec 10 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.10-1.fmi
 - NaN values in NetCDF float/double data and GeoTIFF float data are missing values
+- Removed variable length arrays and a deprecated use of a volatile assignment result
 
 * Mon Dec 07 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.7-1.fmi
 - GRIB1 simple packing: the values are packed with the reference value as it is stored in an IBM float
