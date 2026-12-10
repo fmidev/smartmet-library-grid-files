@@ -342,17 +342,53 @@ opj_stream_t* createMemoryStream(StreamHandle& streamHandle)
 
 
 
-[[noreturn]] void openjpeg_error_callback(const char *msg, void* /*unused*/)
+// OpenJPEG is C code: the callbacks must not throw, since unwinding through the library
+// would skip its own cleanup. The first message is recorded and thrown after the call.
+
+struct OpenJpegMessages
 {
-  //std::cerr << "OpenJPEG error: " << msg << std::endl;
-  throw Fmi::Exception(BCP, "JPEG Error: " + std::string(msg));
+  std::string error;
+  std::string warning;
+};
+
+void openjpeg_error_callback(const char *msg, void *userData)
+{
+  try
+  {
+    auto *messages = static_cast<OpenJpegMessages *>(userData);
+    if (messages->error.empty())
+      messages->error = (msg ? msg : "unknown error");
+  }
+  catch (...)
+  {
+  }
 }
 
 
-[[noreturn]] void openjpeg_warning_callback(const char *msg, void* /*unused*/)
+void openjpeg_warning_callback(const char *msg, void *userData)
 {
-  //std::cerr << "OpenJPEG warning: " << msg << std::endl;
-  throw Fmi::Exception(BCP, "JPEG Warning: " + std::string(msg));
+  try
+  {
+    auto *messages = static_cast<OpenJpegMessages *>(userData);
+    if (messages->warning.empty())
+      messages->warning = (msg ? msg : "unknown warning");
+  }
+  catch (...)
+  {
+  }
+}
+
+
+// Throws if the OpenJPEG call failed or reported an error or a warning
+
+void checkOpenJpeg(bool ok, const OpenJpegMessages& messages, const char *what)
+{
+  if (!messages.error.empty())
+    throw Fmi::Exception(BCP, "JPEG Error: " + messages.error).addParameter("Operation", what);
+  if (!messages.warning.empty())
+    throw Fmi::Exception(BCP, "JPEG Warning: " + messages.warning).addParameter("Operation", what);
+  if (!ok)
+    throw Fmi::Exception(BCP, std::string("OpenJPEG operation failed: ") + what);
 }
 
 
@@ -450,8 +486,9 @@ void JpegGridDataRepresentationImpl::decodeValues(Message *message, T::ParamValu
         throw Fmi::Exception(BCP, "Cannot create OpenJPEG codec!");
 
       opj_set_info_handler(codec, openjpeg_info_callback, nullptr);
-      opj_set_warning_handler(codec, openjpeg_warning_callback, nullptr);
-      opj_set_error_handler(codec, openjpeg_error_callback, nullptr);
+      OpenJpegMessages messages;
+      opj_set_warning_handler(codec, openjpeg_warning_callback, &messages);
+      opj_set_error_handler(codec, openjpeg_error_callback, &messages);
 
 
       // ### DECODING JPEG-2000
@@ -461,11 +498,9 @@ void JpegGridDataRepresentationImpl::decodeValues(Message *message, T::ParamValu
       opj_set_default_decoder_parameters(&l_param);
       l_param.decod_format = 0;
 
-      if (!opj_setup_decoder(codec, &l_param))
-        throw Fmi::Exception(BCP, "Failed to set up OpenJPEG decoder!");
+      checkOpenJpeg(opj_setup_decoder(codec, &l_param), messages, "set up the decoder");
 
-      if (!opj_read_header(stream, codec, &image))
-        throw Fmi::Exception(BCP, "Cannot read JPEG-2000 header!");
+      checkOpenJpeg(opj_read_header(stream, codec, &image), messages, "read the header");
 
       if (!image)
         throw Fmi::Exception(BCP, "Image not created!");
@@ -477,11 +512,9 @@ void JpegGridDataRepresentationImpl::decodeValues(Message *message, T::ParamValu
 
       // printf("COMPS %u,%u  %u,%u  %u\n",image->comps->w,image->comps->h,image->comps->dx,image->comps->dy,image->comps->prec);
 
-      if (!opj_decode(codec, stream, image))
-        throw Fmi::Exception(BCP, "Cannot decode JPEG-2000!");
+      checkOpenJpeg(opj_decode(codec, stream, image), messages, "decode");
 
-      if (!opj_end_decompress(codec, stream))
-        throw Fmi::Exception(BCP, "Cannot finish JPEG-2000 decompression!");
+      checkOpenJpeg(opj_end_decompress(codec, stream), messages, "finish decompression");
 
 
       // ### PROCESSING DECODED DATA FOR THE GRIB

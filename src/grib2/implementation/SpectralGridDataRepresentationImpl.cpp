@@ -1,5 +1,6 @@
 #include "SpectralGridDataRepresentationImpl.h"
 #include <macgyver/Exception.h>
+#include <vector>
 #include <macgyver/StringConversion.h>
 #include "../../common/BitArrayReader.h"
 #include "../../common/AutoThreadLock.h"
@@ -199,9 +200,7 @@ void SpectralGridDataRepresentationImpl::decodeValues(Message *message,T::ParamV
       return;
     }
 
-    auto *dest = new int32_t[numOfValues];
-    for (size_t t=0; t<numOfValues; t++)
-      dest[t] = 0;
+    std::vector<int32_t> dest(numOfValues,0);
 
     std::size_t outputBytes = 0;
 
@@ -230,13 +229,12 @@ void SpectralGridDataRepresentationImpl::decodeValues(Message *message,T::ParamV
 
       strm.next_in = data;
       strm.avail_in = dataSize;
-      strm.next_out = (unsigned char*)dest;
+      strm.next_out = (unsigned char*)dest.data();
       strm.avail_out = numOfValues * sizeof(int32_t);
 
       int res = aec_decode_init(&strm);
       if (res != AEC_OK)
       {
-        delete [] dest;
         Fmi::Exception exception(BCP,"Initialization of the decoder failed!");
         exception.addParameter("result",Fmi::to_string(res));
         exception.addParameter("numOfValues",Fmi::to_string(numOfValues));
@@ -256,7 +254,6 @@ void SpectralGridDataRepresentationImpl::decodeValues(Message *message,T::ParamV
       if (res != AEC_OK)
       {
         aec_decode_end(&strm);
-        delete [] dest;
         Fmi::Exception exception(BCP,"Decoding failed!");
         exception.addParameter("result",Fmi::to_string(res));
         exception.addParameter("numOfValues",Fmi::to_string(numOfValues));
@@ -299,11 +296,10 @@ void SpectralGridDataRepresentationImpl::decodeValues(Message *message,T::ParamV
       bytes = 2;
     int bits = bytes*8;
 
-    BitArrayReader bitArrayReader((unsigned char*)dest,outputBytes*8);
+    BitArrayReader bitArrayReader((unsigned char*)dest.data(),outputBytes*8);
 
     unpackScaledValues(bitArrayReader,bits,bitmap,bitmapSizeInBytes,numOfValues,RDfac,EDfac,decodedValues);
 
-    delete [] dest;
   }
   catch (...)
   {

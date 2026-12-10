@@ -6176,6 +6176,10 @@ T::ParamValue Message::getGridValueByGridPoint_byInterpolation(double grid_i,dou
   FUNCTION_TRACE
   try
   {
+    // A broken projection may produce NaN grid coordinates
+    if (!std::isfinite(grid_i) || !std::isfinite(grid_j))
+      return ParamValueMissing;
+
     short ipm = areaInterpolationMethod;
 
     if (areaInterpolationMethod == T::AreaInterpolationMethod::Undefined)

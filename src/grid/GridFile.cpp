@@ -1765,7 +1765,8 @@ void GridFile::readGrib2Message(MemoryReader& memoryReader, T::MessageIndex mess
         break;
       }
 
-      auto *message = new GRIB2::Message();
+      // Owned here until stored, so that a read error does not leak the message
+      std::unique_ptr<GRIB2::Message> message(new GRIB2::Message());
       message->setGridFilePtr(this);
       message->setMessageIndex(messageIndex);
       // A field after the first one repeats sections 2-7, 3-7 or 4-7 of the
@@ -1781,14 +1782,13 @@ void GridFile::readGrib2Message(MemoryReader& memoryReader, T::MessageIndex mess
 
       if (!message->hasRequiredSections())
       {
-        delete message;
         Fmi::Exception exception(BCP,"Incomplete message in the GRIB2 file!");
         exception.addParameter("Message index",Fmi::to_string(messageIndex));
         throw exception;
       }
 
       message->initParameterInfo();
-      mMessages.insert(std::pair<uint,Message*>(messageIndex,message));
+      mMessages.insert(std::pair<uint,Message*>(messageIndex,message.release()));
 
       // The next field of the same GRIB2 message gets the next message index
       messageIndex++;

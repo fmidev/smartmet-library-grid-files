@@ -1,5 +1,6 @@
 #include "BitmapSection.h"
 #include <macgyver/Exception.h>
+#include <macgyver/StringConversion.h>
 #include <cstdio>
 #include <cstring>
 #include <ostream>
@@ -171,7 +172,15 @@ void BitmapSection::read(MemoryReader& memoryReader)
     memoryReader >>  mTableReference;
     mBitmapDataPtr = memoryReader.getReadPtr();
 
-    mBitmapDataSizeInBytes = mSectionLength - (memoryReader.getReadPosition() - rPos);
+    auto headerLength = memoryReader.getReadPosition() - rPos;
+    if (mSectionLength < headerLength)
+    {
+      Fmi::Exception exception(BCP,"Invalid bitmap section length!");
+      exception.addParameter("Section length",Fmi::to_string(mSectionLength));
+      throw exception;
+    }
+
+    mBitmapDataSizeInBytes = mSectionLength - headerLength;
 
     memoryReader.setReadPosition(rPos + mSectionLength);
   }

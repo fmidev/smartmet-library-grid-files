@@ -143,6 +143,10 @@ libraries, the grid engine and the plugins using it
 * Thu Dec 10 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.10-1.fmi
 - NaN values in NetCDF float/double data and GeoTIFF float data are missing values
 - Removed variable length arrays and a deprecated use of a volatile assignment result
+- Fixed a memory leak when a GRIB2 message cannot be read
+- Fixed GRIB1 reading of bitmap sections shorter than the section header
+- Non-finite grid positions and GRIB1 values are handled as missing or outside the grid
+- Fixed integer overflow in latlon grid point lookup for points far outside the grid
 
 * Mon Dec 07 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.7-1.fmi
 - GRIB1 simple packing: the values are packed with the reference value as it is stored in an IBM float

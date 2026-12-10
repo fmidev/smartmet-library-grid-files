@@ -1,5 +1,6 @@
 #include "SimplePacking.h"
 #include <macgyver/Exception.h>
+#include <cmath>
 #include <macgyver/StringConversion.h>
 #include <macgyver/FastMath.h>
 #include <cstring>
@@ -249,7 +250,7 @@ bool SimplePacking::getValueByIndex(Message *message,uint index,T::ParamValue& v
 
     double Y = mRDfac + X * mEDfac;
 
-    if (Fmi::floor(Y+0.5) == 9999)
+    if (!std::isfinite(Y) || (Y >= 9998.5 && Y < 9999.5))
       value = ParamValueMissing;
     else
       value = Y;
@@ -273,7 +274,7 @@ namespace
 
 inline void addScaledValue(T::ParamValue_vec& decodedValues,double Y)
 {
-  if (Fmi::floor(Y+0.5) == 9999)
+  if (!std::isfinite(Y) || (Y >= 9998.5 && Y < 9999.5))
     decodedValues.emplace_back(ParamValueMissing);
   else
     decodedValues.emplace_back(Y);
