@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.7
+Version: 26.12.10
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,9 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Thu Dec 10 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.10-1.fmi
+- NaN values in NetCDF float/double data and GeoTIFF float data are missing values
+
 * Mon Dec 07 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.7-1.fmi
 - GRIB1 simple packing: the values are packed with the reference value as it is stored in an IBM float
 - Fixed the IEEE to IBM float conversion to obey the aliasing rules: an optimizing compiler could convert every value to zero

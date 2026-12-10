@@ -21,6 +21,7 @@
 #include "../identification/GribParameterDef.h"
 #include "../identification/NewbaseParameterDef.h"
 #include <fmt/format.h>
+#include <cmath>
 #include <string>
 
 
@@ -1627,7 +1628,7 @@ T::ParamValue Message::getGridValueByGridPoint(uint grid_i,uint grid_j) const
         vv[1] = v[2];
         vv[2] = v[1];
         vv[3] = v[0];
-        if ((T::ParamValue)(val) == mMissingValue)
+        if ((T::ParamValue)(val) == mMissingValue || std::isnan(val))
           return ParamValueMissing;
 
         return mScaleFactor*(T::ParamValue)(val) + mBaseValue;
@@ -1646,7 +1647,7 @@ T::ParamValue Message::getGridValueByGridPoint(uint grid_i,uint grid_j) const
         vv[5] = v[2];
         vv[6] = v[1];
         vv[7] = v[0];
-        if ((T::ParamValue)(val) == mMissingValue)
+        if ((T::ParamValue)(val) == mMissingValue || std::isnan(val))
           return ParamValueMissing;
         //printf("VAL %016x  %f  %f  %f\n",*v,mScaleFactor,val,mBaseValue);
         return mScaleFactor*(T::ParamValue)(val) + mBaseValue;

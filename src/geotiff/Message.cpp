@@ -20,6 +20,7 @@
 #include "../identification/GribParameterDef.h"
 #include "../identification/NewbaseParameterDef.h"
 #include <fmt/format.h>
+#include <cmath>
 #include <string>
 
 
@@ -1389,6 +1390,8 @@ T::ParamValue Message::getGridValueByGridPoint(uint grid_i,uint grid_j) const
         if (mBitsPerValue == 32)
         {
           auto *data = (float*)mDataPtr;
+          if (std::isnan(data[idx]))
+            return ParamValueMissing;
           return (T::ParamValue)data[idx];
         }
         break;
