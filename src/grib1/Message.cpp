@@ -422,10 +422,9 @@ void Message::premap() const
       throw exception;
     }
 
-    if (mPremapped)
+    // Only the first caller premaps the data, the others may continue at once
+    if (mPremapped.exchange(true))
       return;
-
-    mPremapped = true;
 
     if (mDataSection)
     {
@@ -2941,7 +2940,7 @@ void Message::getGridValueVector(T::ParamValue_vec& values) const
       if (mDataSection->getPackingMethod() != PackingMethod::SIMPLE_PACKING || (mBitmapSection != nullptr  &&  mBitmapSection->getBitmapDataSizeInBytes() > 0))
         mOrigCacheKey = GRID::valueCache.addValues(values);
 
-      mCacheKey = mOrigCacheKey;
+      mCacheKey = mOrigCacheKey.load();
     }
     catch (...)
     {
@@ -3014,7 +3013,7 @@ void Message::getGridOriginalValueVector(T::ParamValue_vec& values) const
       if (mDataSection->getPackingMethod() != PackingMethod::SIMPLE_PACKING || (mBitmapSection != nullptr  &&  mBitmapSection->getBitmapDataSizeInBytes() > 0))
         mOrigCacheKey = GRID::valueCache.addValues(values);
 
-      mCacheKey = mOrigCacheKey;
+      mCacheKey = mOrigCacheKey.load();
       return;
     }
     catch (...)

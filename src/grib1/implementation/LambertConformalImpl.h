@@ -6,6 +6,7 @@
 #include "../../common/Coordinate.h"
 #include "../../common/Typedefs.h"
 #include "../../grid/Typedefs.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -49,7 +50,7 @@ class LambertConformalImpl : public LambertConformal
     mutable double      mDy;
     mutable double      mStartX;
     mutable double      mStartY;
-    mutable bool        mInitialized;
+    mutable std::atomic<bool> mInitialized;
 };
 
 }  // namespace GRIB1

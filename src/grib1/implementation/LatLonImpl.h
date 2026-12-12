@@ -7,6 +7,7 @@
 #include "../../common/Coordinate.h"
 #include "../../common/Typedefs.h"
 #include "../../grid/Typedefs.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -58,7 +59,7 @@ class LatLonImpl : public LatLon
     mutable double      mDy{0};
     mutable double      mStartX{0};
     mutable double      mStartY{0};
-    mutable bool        mInitialized{false};
+    mutable std::atomic<bool> mInitialized{false};
 };
 
 }  // namespace GRIB1

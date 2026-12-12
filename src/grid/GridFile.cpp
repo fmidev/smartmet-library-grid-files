@@ -100,7 +100,7 @@ GridFile::GridFile(const GridFile& other)
     mProducerId = other.mProducerId;
     mGenerationId = other.mGenerationId;
     mSourceId = other.mSourceId;
-    mAccessTime = other.mAccessTime;
+    mAccessTime = other.mAccessTime.load();
     mCheckTime = other.mCheckTime;
 
     mIsRead = false;
@@ -624,7 +624,9 @@ bool GridFile::isMemoryMapped() const
   FUNCTION_TRACE
   try
   {
-    return mMemoryMapInfo->memoryPtr != nullptr;
+    // Read without the mapping lock: the pointer is published with a release store when the
+    // mapping is ready
+    return __atomic_load_n(&mMemoryMapInfo->memoryPtr,__ATOMIC_ACQUIRE) != nullptr;
   }
   catch (...)
   {
@@ -2004,7 +2006,7 @@ GRID::Message* GridFile::getMessageByIndex(std::size_t index)
         delete (mMessage.second);
       }
       mMessages.clear();
-      mMemoryMapInfo->memoryPtr = nullptr;
+      __atomic_store_n(&mMemoryMapInfo->memoryPtr,nullptr,__ATOMIC_RELEASE);
       mMemoryMapInfo->mappingError = false;
     }
 
@@ -2062,7 +2064,7 @@ GRID::Message* GridFile::getMessageByIndex(std::size_t index)
     if (!mMessagePositions.empty()  &&  mMessages.size() != mMessagePositions.size())
     {
       mMessages.clear();
-      mMemoryMapInfo->memoryPtr = nullptr;
+      __atomic_store_n(&mMemoryMapInfo->memoryPtr,nullptr,__ATOMIC_RELEASE);
       //for (auto it = mMessagePositions.begin(); it != mMessagePositions.end(); ++it)
       //  printf("** %d\n",it->first);
     }

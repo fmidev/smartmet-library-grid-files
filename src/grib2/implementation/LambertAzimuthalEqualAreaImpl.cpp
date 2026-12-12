@@ -17,6 +17,13 @@
 #include "../../grid/Typedefs.h"
 #include <fmt/format.h>
 #include <string>
+#include <mutex>
+
+namespace
+{
+// Serializes the lazy initialization of the objects of this file
+std::recursive_mutex lazyInitMutex;
+}  // namespace
 
 namespace SmartMet
 {
@@ -57,7 +64,7 @@ LambertAzimuthalEqualAreaImpl::LambertAzimuthalEqualAreaImpl(const LambertAzimut
   mDyy = other.mDyy;
   mStartX = other.mStartX;
   mStartY = other.mStartY;
-  mInitialized = other.mInitialized;
+  mInitialized = other.mInitialized.load();
 }
 
 
@@ -132,6 +139,11 @@ void LambertAzimuthalEqualAreaImpl::init() const
 {
   try
   {
+    // The objects are shared by the request threads: only one of them initializes
+    std::lock_guard<std::recursive_mutex> lock(lazyInitMutex);
+    if (mInitialized)
+      return;
+
     if (!mNumberOfPointsAlongXAxis || !mNumberOfPointsAlongYAxis)
       return;
 

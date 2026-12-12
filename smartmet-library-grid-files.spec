@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.11
+Version: 26.12.12
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,11 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
+- Thread safe lazy initialization of GRIB grid and data representation objects
+- Atomic cache statistics counters, memory map pointer and message cache keys
+- Only the first caller premaps a message
+
 * Fri Dec 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.11-1.fmi
 - NaN values in NetCDF float/double data and GeoTIFF float data are missing values
 - Removed variable length arrays and a deprecated use of a volatile assignment result

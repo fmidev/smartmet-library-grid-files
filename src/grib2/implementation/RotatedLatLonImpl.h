@@ -7,6 +7,7 @@
 #include "../../common/Coordinate.h"
 #include "../../common/Typedefs.h"
 #include "../../grid/Typedefs.h"
+#include <atomic>
 
 
 namespace SmartMet
@@ -63,7 +64,7 @@ class RotatedLatLonImpl : public RotatedLatLon
     mutable double      mStartY;
     mutable double      mSouthPoleLat;
     mutable double      mSouthPoleLon;
-    mutable bool        mInitialized;
+    mutable std::atomic<bool> mInitialized;
     mutable std::string mProj4;
 };
 

@@ -7,6 +7,7 @@
 #include "../../common/Coordinate.h"
 #include "../../common/Typedefs.h"
 #include "../../grid/Typedefs.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -51,7 +52,7 @@ class PolarStereographicImpl : public PolarStereographic
     mutable double      mDyy = 0.0;
     mutable double      mStartX = 0.0;
     mutable double      mStartY = 0.0;
-    mutable bool        mInitialized = false;
+    mutable std::atomic<bool> mInitialized = false;
 
 };
 

@@ -6,6 +6,7 @@
 #include "../definition/GridDataRepresentation.h"
 #include "../../common/Typedefs.h"
 #include "../../grid/Typedefs.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -51,7 +52,7 @@ class GridDataRepresentationImpl : public GridDataRepresentation
     mutable double          mDfac = 0.0;
     mutable double          mRDfac = 0.0;
     mutable double          mEDfac = 0.0;
-    mutable bool            mInitialized = false;
+    mutable std::atomic<bool> mInitialized = false;
     mutable T::Data_ptr     mBitmap = nullptr;
 
 

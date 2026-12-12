@@ -7,6 +7,7 @@
 #include "DataDefinition.h"
 #include "../common/Typedefs.h"
 #include "../grid/Typedefs.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -63,7 +64,7 @@ class SimplePacking : public DataDefinition
     mutable double          mDfac;                 //!< Precomputed 10^(-D).
     mutable double          mRDfac;                //!< Precomputed R * 10^(-D).
     mutable double          mEDfac;                //!< Precomputed 2^E * 10^(-D).
-    mutable bool            mInitialized;          //!< True after lazy init() has run.
+    mutable std::atomic<bool> mInitialized;          //!< True after lazy init() has run.
 
 
 };

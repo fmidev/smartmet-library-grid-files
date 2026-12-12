@@ -15,6 +15,7 @@
 #include "../grid/Message.h"
 #include "../grid/Typedefs.h"
 #include "../common/Typedefs.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -210,10 +211,10 @@ class Message : public GRID::Message
     DataSect_sptr       mDataSection;
 
     /*! \brief  A cache key that was used for caching the grid data (that might be modified). */
-    mutable uint        mCacheKey;
+    mutable std::atomic<uint> mCacheKey;
 
     /*! \brief  A cache key that was used for caching the original grid data. */
-    mutable uint        mOrigCacheKey;
+    mutable std::atomic<uint> mOrigCacheKey;
 
     time_t              mForecastTimeT;     //!< Cached forecast time as a Unix timestamp.
 

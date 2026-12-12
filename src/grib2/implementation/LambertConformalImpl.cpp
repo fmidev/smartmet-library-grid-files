@@ -19,7 +19,14 @@
 #include "../definition/ScanningModeSettings.h"
 #include <fmt/format.h>
 #include <string>
+#include <mutex>
 
+
+namespace
+{
+// Serializes the lazy initialization of the objects of this file
+std::recursive_mutex lazyInitMutex;
+}  // namespace
 
 namespace SmartMet
 {
@@ -60,7 +67,7 @@ LambertConformalImpl::LambertConformalImpl(const LambertConformalImpl& other):La
     mDyy = other.mDyy;
     mStartX = other.mStartX;
     mStartY = other.mStartY;
-    mInitialized = other.mInitialized;
+    mInitialized = other.mInitialized.load();
   }
   catch (...)
   {
@@ -96,6 +103,11 @@ void LambertConformalImpl::init() const
 {
   try
   {
+    // The objects are shared by the request threads: only one of them initializes
+    std::lock_guard<std::recursive_mutex> lock(lazyInitMutex);
+    if (mInitialized)
+      return;
+
     if (!mNx || !mNy)
       return;
 

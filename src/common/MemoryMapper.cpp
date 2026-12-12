@@ -533,7 +533,7 @@ void MemoryMapper::map(const MapInfo_sptr& info)
         params.length = info->fileSize;
         info->mappedFile.reset(new MappedFile(params));
         //mFileModificationTime = getFileModificationTime(mFileName.c_str());
-        info->memoryPtr = const_cast<char*>(info->mappedFile->const_data());
+        __atomic_store_n(&info->memoryPtr,const_cast<char*>(info->mappedFile->const_data()),__ATOMIC_RELEASE);
 
         // Fmi::MappedFile already applies MADV_DONTDUMP to the whole mapping, so the mapped
         // grid file is kept out of core dumps without a separate madvise() call here.
@@ -551,11 +551,10 @@ void MemoryMapper::map(const MapInfo_sptr& info)
     }
 
     info->allocatedSize = (((info->fileSize + 100)/ mPageSize) + 1) * mPageSize;
-    info->memoryPtr = (char*)mmap(nullptr, info->allocatedSize, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    char* ptr = (char*)mmap(nullptr, info->allocatedSize, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 
-    if (info->memoryPtr == MAP_FAILED)
+    if (ptr == MAP_FAILED)
     {
-      info->memoryPtr = nullptr;
       Fmi::Exception exception(BCP,"mmap failed");
       exception.addParameter("allocatedSize",std::to_string(info->allocatedSize));
       exception.addParameter("filename",info->filename);
@@ -563,6 +562,8 @@ void MemoryMapper::map(const MapInfo_sptr& info)
       exception.addParameter("error",std::strerror(errno));
       throw exception;
     }
+
+    __atomic_store_n(&info->memoryPtr,ptr,__ATOMIC_RELEASE);
 
     // printf("Add %ld %s %lld - %lld  %ld\n",info.fileSize,info.filename.c_str(),(Int64)info.memoryPtr,(Int64)info.memoryPtr+info.allocatedSize,info.allocatedSize);
 

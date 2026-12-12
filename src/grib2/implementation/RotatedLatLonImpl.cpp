@@ -22,7 +22,14 @@
 #include "../definition/ScanningModeSettings.h"
 #include <fmt/format.h>
 #include <string>
+#include <mutex>
 
+
+namespace
+{
+// Serializes the lazy initialization of the objects of this file
+std::recursive_mutex lazyInitMutex;
+}  // namespace
 
 namespace SmartMet
 {
@@ -73,7 +80,7 @@ RotatedLatLonImpl::RotatedLatLonImpl(const RotatedLatLonImpl& other)
     mDy = other.mDy;
     mSouthPoleLat = other.mSouthPoleLat;
     mSouthPoleLon = other.mSouthPoleLon;
-    mInitialized = other.mInitialized;
+    mInitialized = other.mInitialized.load();
   }
   catch (...)
   {
@@ -109,6 +116,9 @@ void RotatedLatLonImpl::init() const
 {
   try
   {
+    // The objects are shared by the request threads: only one of them initializes
+    std::lock_guard<std::recursive_mutex> lock(lazyInitMutex);
+
     if (mInitialized)
       return;
 

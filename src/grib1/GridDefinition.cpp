@@ -1,4 +1,5 @@
 #include "GridDefinition.h"
+#include "../common/CacheStatsCounters.h"
 #include <macgyver/Exception.h>
 #include <macgyver/Cache.h>
 #include <macgyver/Hash.h>
@@ -465,11 +466,11 @@ void GridDefinition:: getGridPointListByLatLonCoordinates(T::Coordinate_vec& lat
       auto it = transformCache3.find(hash);
       if (it)
       {
-        transformCache3_stats.hits++;
+        cacheStatsIncrement(transformCache3_stats.hits);
         points = *(*it);
         return;
       }
-      transformCache3_stats.misses++;
+      cacheStatsIncrement(transformCache3_stats.misses);
     }
 
     points.reserve(sz);
@@ -507,8 +508,8 @@ void GridDefinition:: getGridPointListByLatLonCoordinates(T::Coordinate_vec& lat
     if (hash != 0)
     {
       transformCache3.insert(hash,vec);
-      transformCache3_stats.inserts++;
-      transformCache3_stats.size = transformCache3.size();
+      cacheStatsIncrement(transformCache3_stats.inserts);
+      cacheStatsSet(transformCache3_stats.size,transformCache3.size());
     }
     points = *vec;
   }
@@ -695,10 +696,10 @@ T::Coordinate_svec GridDefinition::getGridOriginalCoordinates() const
       auto it = originalCoordinateCache.find(geomId);
       if (it)
       {
-        originalCoordinateCache_stats.hits++;
+        cacheStatsIncrement(originalCoordinateCache_stats.hits);
         return *it;
       }
-      originalCoordinateCache_stats.misses++;
+      cacheStatsIncrement(originalCoordinateCache_stats.misses);
     }
 
     auto originalCoordinates = getGridOriginalCoordinatesNoCache();
@@ -706,8 +707,8 @@ T::Coordinate_svec GridDefinition::getGridOriginalCoordinates() const
     if (geomId != 0)
     {
       originalCoordinateCache.insert(geomId,originalCoordinates);
-      originalCoordinateCache_stats.inserts++;
-      originalCoordinateCache_stats.size = originalCoordinateCache.size();
+      cacheStatsIncrement(originalCoordinateCache_stats.inserts);
+      cacheStatsSet(originalCoordinateCache_stats.size,originalCoordinateCache.size());
     }
 
     return originalCoordinates;
@@ -739,10 +740,10 @@ T::Coordinate_svec GridDefinition::getGridLatLonCoordinates() const
       auto it = latlonCoordinateCache.find(geomId);
       if (it)
       {
-        latlonCoordinateCache_stats.hits++;
+        cacheStatsIncrement(latlonCoordinateCache_stats.hits);
         return *it;
       }
-      latlonCoordinateCache_stats.misses++;
+      cacheStatsIncrement(latlonCoordinateCache_stats.misses);
     }
 
     T::Coordinate_svec originalCoordinates = getGridOriginalCoordinates();
@@ -777,16 +778,16 @@ T::Coordinate_svec GridDefinition::getGridLatLonCoordinates() const
       if (latlonCoordinateCache.size() >= latlonCoordinateCache_stats.maxsize)
       {
         latlonCoordinateCache.clear();
-        latlonCoordinateCache_stats.size = 0;
-        latlonCoordinateCache_stats.inserts = 0;
-        latlonCoordinateCache_stats.hits = 0;
-        latlonCoordinateCache_stats.misses = 0;
+        cacheStatsSet(latlonCoordinateCache_stats.size,0);
+        cacheStatsSet(latlonCoordinateCache_stats.inserts,0);
+        cacheStatsSet(latlonCoordinateCache_stats.hits,0);
+        cacheStatsSet(latlonCoordinateCache_stats.misses,0);
         latlonCoordinateCache_stats.starttime = Fmi::SecondClock::universal_time();
       }
 
       latlonCoordinateCache.insert(geomId,latLonCoordinates);
-      latlonCoordinateCache_stats.inserts++;
-      latlonCoordinateCache_stats.size = latlonCoordinateCache.size();
+      cacheStatsIncrement(latlonCoordinateCache_stats.inserts);
+      cacheStatsSet(latlonCoordinateCache_stats.size,latlonCoordinateCache.size());
     }
 
     return latLonCoordinates;
@@ -890,12 +891,12 @@ bool GridDefinition::getGridOriginalCoordinatesByLatLonCoordinates(double lat,do
       auto it = transformCache1.find(hash);
       if (it)
       {
-        transformCache1_stats.hits++;
+        cacheStatsIncrement(transformCache1_stats.hits);
         x = it->x();
         y = it->y();
         return true;
       }
-      transformCache1_stats.misses++;
+      cacheStatsIncrement(transformCache1_stats.misses);
     }
 
     x = lon;
@@ -906,8 +907,8 @@ bool GridDefinition::getGridOriginalCoordinatesByLatLonCoordinates(double lat,do
     if (hash != 0)
     {
       transformCache1.insert(hash,T::Coordinate(x,y));
-      transformCache1_stats.inserts++;
-      transformCache1_stats.size = transformCache1.size();
+      cacheStatsIncrement(transformCache1_stats.inserts);
+      cacheStatsSet(transformCache1_stats.size,transformCache1.size());
     }
 
     return true;
@@ -938,12 +939,12 @@ bool GridDefinition::getTransformFromCache(std::size_t hash,double lat,double lo
     auto it = transformCache1.find(hash);
     if (it)
     {
-      transformCache1_stats.hits++;
+      cacheStatsIncrement(transformCache1_stats.hits);
       x = it->x();
       y = it->y();
       return true;
     }
-    transformCache1_stats.misses++;
+    cacheStatsIncrement(transformCache1_stats.misses);
     return false;
   }
   catch (...)
@@ -974,8 +975,8 @@ void GridDefinition::insertTransformIntoCache(std::size_t hash,double lat,double
     if (hash != 0)
     {
       transformCache1.insert(hash,T::Coordinate(x,y));
-      transformCache1_stats.inserts++;
-      transformCache1_stats.size = transformCache1.size();
+      cacheStatsIncrement(transformCache1_stats.inserts);
+      cacheStatsSet(transformCache1_stats.size,transformCache1.size());
     }
   }
   catch (...)
@@ -2390,12 +2391,12 @@ bool GridDefinition::getGridPointByLatLonCoordinates(double lat,double lon,doubl
       auto it = transformCache2.find(hash);
       if (it)
       {
-        transformCache2_stats.hits++;
+        cacheStatsIncrement(transformCache2_stats.hits);
         grid_i = it->x();
         grid_j = it->y();
         return true;
       }
-      transformCache2_stats.misses++;
+      cacheStatsIncrement(transformCache2_stats.misses);
     }
 
     double x = 0;
@@ -2411,8 +2412,8 @@ bool GridDefinition::getGridPointByLatLonCoordinates(double lat,double lon,doubl
       if (hash != 0)
       {
         transformCache2.insert(hash,T::Coordinate(grid_i,grid_j));
-        transformCache2_stats.inserts++;
-        transformCache2_stats.size = transformCache2.size();
+        cacheStatsIncrement(transformCache2_stats.inserts);
+        cacheStatsSet(transformCache2_stats.size,transformCache2.size());
       }
       return true;
     }

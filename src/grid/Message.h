@@ -13,6 +13,7 @@
 #include "../common/Dimensions.h"
 #include "../common/ThreadLock.h"
 #include "../common/Typedefs.h"
+#include <atomic>
 
 namespace Fmi
 {
@@ -913,7 +914,7 @@ class Message
     char*                       mFileMemoryPtr;
     mutable ThreadLock          mThreadLock;
     short                       mDefaultInterpolationMethod;
-    mutable bool                mPremapped;
+    mutable std::atomic<bool>   mPremapped;
     mutable Int64               mRequestCounter;
 };
 

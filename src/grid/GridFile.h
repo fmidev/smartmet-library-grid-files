@@ -13,6 +13,7 @@
 #include "../common/ThreadLock.h"
 #include "../common/Typedefs.h"
 #include "ValueCache.h"
+#include <atomic>
 
 namespace SmartMet
 {
@@ -298,7 +299,7 @@ class GridFile
 
   protected:
 
-    time_t                mAccessTime;             //!< Last access time (Unix timestamp)
+    std::atomic<time_t>   mAccessTime;             //!< Last access time (Unix timestamp), set by the request threads
     time_t                mCheckTime;              //!< Scheduled metadata re-check time
     time_t                mDeletionTime;           //!< Expiry time; file must not be accessed after this
     T::FileId             mFileId;                 //!< File identifier assigned by the content server

@@ -13,6 +13,13 @@
 #include "../RepresentationSection.h"
 #include "../definition/GridDataRepresentation.h"
 #include "../definition/PackingSettings.h"
+#include <mutex>
+
+namespace
+{
+// Serializes the lazy initialization of the objects of this file
+std::recursive_mutex lazyInitMutex;
+}  // namespace
 
 namespace SmartMet
 {
@@ -130,6 +137,11 @@ void GridDataRepresentationImpl::init(Message *message) const
 {
   try
   {
+    // The objects are shared by the request threads: only one of them initializes
+    std::lock_guard<std::recursive_mutex> lock(lazyInitMutex);
+    if (mInitialized)
+      return;
+
     mData = message->getDataPtr();
     mDataSize = message->getDataSize();
     mBinaryScaleFactor = *(mPacking.getBinaryScaleFactor());

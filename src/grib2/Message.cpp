@@ -272,10 +272,9 @@ void Message::premap() const
       throw exception;
     }
 
-    if (mPremapped)
+    // Only the first caller premaps the data, the others may continue at once
+    if (mPremapped.exchange(true))
       return;
-
-    mPremapped = true;
 
     if (mDataSection)
     {
@@ -3542,7 +3541,7 @@ void Message::getGridOriginalValueVector(T::ParamValue_vec& values) const
       }
 
       mCacheKey = GRID::valueCache.addValues(values);
-      mOrigCacheKey = mCacheKey;
+      mOrigCacheKey = mCacheKey.load();
     }
     catch (...)
     {

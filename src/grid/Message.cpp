@@ -1,4 +1,5 @@
 #include "Message.h"
+#include "../common/CacheStatsCounters.h"
 #include <macgyver/StringConversion.h>
 #include <macgyver/Exception.h>
 #include <macgyver/FastMath.h>
@@ -163,12 +164,12 @@ CirclePoints_sptr findCirclePoints(std::size_t hash)
     auto it = circlePointCache.find(hash);
     if (it)
     {
-      circlePointCache_stats.hits++;
+      cacheStatsIncrement(circlePointCache_stats.hits);
       circle = *it;
     }
     else
     {
-      circlePointCache_stats.misses++;
+      cacheStatsIncrement(circlePointCache_stats.misses);
     }
   }
 
@@ -240,8 +241,8 @@ void storeCirclePoints(std::size_t hash,const CirclePoints_sptr& circle)
   if (hash != 0)
   {
     circlePointCache.insert(hash,circle);
-    circlePointCache_stats.inserts++;
-    circlePointCache_stats.size = circlePointCache.size();
+    cacheStatsIncrement(circlePointCache_stats.inserts);
+    cacheStatsSet(circlePointCache_stats.size,circlePointCache.size());
   }
 }
 
@@ -367,7 +368,7 @@ Message::Message(const Message& message)
     mFileType = message.mFileType;
     mRowCount = message.mRowCount;
     mColumnCount = message.mColumnCount;
-    mPremapped = message.mPremapped;
+    mPremapped = message.mPremapped.load();
     mRequestCounter = message.mRequestCounter;
   }
   catch (...)
