@@ -2807,7 +2807,13 @@ void createProjectedGrid(T::AttributeList& attributeList,const GridSizeAttribute
       aa = bb;
   }
 
-  if (aa.size() == 4  &&  bb.size() == 4 && aa[0] == bb[0]  &&  aa[1] == bb[1]  &&  aa[2] == bb[2]  &&  aa[3] == bb[3])
+  // The target is latlon if its bounding box is equal to its latlon bounding box. A latlon
+  // bounding box given alone does not tell this: it is compared with the bounding box counted
+  // from it below (transformLatLonBox). Otherwise the latlon box would be returned as the
+  // bounding box of a projected or a rotated latlon grid, which gives a wrong grid when the same
+  // attributes are used again.
+
+  if (bboxStr  &&  aa.size() == 4  &&  bb.size() == 4 && aa[0] == bb[0]  &&  aa[1] == bb[1]  &&  aa[2] == bb[2]  &&  aa[3] == bb[3])
     targetIsLatlon = true;
 
   if (aa.size() != 4)
@@ -2836,12 +2842,17 @@ void createProjectedGrid(T::AttributeList& attributeList,const GridSizeAttribute
   else if (llboxStr)
     transformLatLonBox(sr_latlon,sr,aa,cc,targetIsLatlon);
 
+  // The coordinates of the target are degrees also if it is a rotated latlon grid, or a latlon
+  // grid whose bounding box was given without the latlon bounding box.
+
+  bool degrees = (targetIsLatlon  ||  !sr.IsProjected());
+
   double dx = 0;
   double dy = 0;
 
-  countGridSize(attr,cc,targetIsLatlon,countSize,width,height,dx,dy);
+  countGridSize(attr,cc,degrees,countSize,width,height,dx,dy);
 
-  if (targetIsLatlon)
+  if (degrees)
   {
     attributeList.setAttribute("grid.cell.width",Fmi::to_string(fabs(dx)));
     attributeList.setAttribute("grid.cell.height",Fmi::to_string(fabs(dy)));
