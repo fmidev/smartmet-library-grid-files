@@ -414,6 +414,24 @@ std::vector<Case> cases()
                      T2_GRIB2,
                  "grid_simple"});
 
+  // ---- GRIB2 grids stored from north to south ----
+  // The grids of grib2_rotated_ll and grib2_lambert with their rows in the reverse order. The
+  // first grid point of the Lambert grid is the top left corner of grib2_lambert (the point 126
+  // of its reference). There is no reference for the Lambert grid: ecCodes places the rows of a
+  // projected grid northwards from the first grid point whatever the scanning direction is.
+  ret.push_back({"grib2_rotated_ll_north_to_south", "rotated_ll_sfc_grib2",
+                 T2_GRIB2 + std::vector<Key>{{"jScansPositively", 0L}} +
+                     latlon(16, 12, 1.0, -8.0, -10.0, 7.0) +
+                     std::vector<Key>{{"latitudeOfSouthernPoleInDegrees", -30.0},
+                                      {"longitudeOfSouthernPoleInDegrees", 0.0}},
+                 "grid_simple"});
+  ret.push_back({"grib2_lambert_north_to_south", "GRIB2",
+                 lambert + std::vector<Key>{{"jScansPositively", 0L},
+                                            {"latitudeOfFirstGridPointInDegrees", 59.011890},
+                                            {"longitudeOfFirstGridPointInDegrees", 9.389112}} +
+                     T2_GRIB2,
+                 "grid_simple", 16, false, false});
+
   // ---- GRIB2 mercator (template 3.10) ----
   ret.push_back({"grib2_mercator", "GRIB2",
                  std::vector<Key>{{"gridDefinitionTemplateNumber", 10L},

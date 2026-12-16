@@ -1922,3 +1922,99 @@ BOOST_AUTO_TEST_CASE(crop_corners_on_grid_points)
         BOOST_TEST(std::fabs(std::stod(corners[3]) - 60.6) < 1e-9, llbox);
       });
 }
+
+// The rows of a grid stored from north to south are returned from south to north when the grid
+// is fetched with its own geometry. The corners of the returned grid are then the first and the
+// last point of the returned rows. They were the first and the last stored point, which are the
+// other two corners of a rotated or a projected grid: the grid was placed from its top left
+// corner although its first row was the southernmost one.
+
+BOOST_AUTO_TEST_CASE(native_grid_stored_from_north_to_south)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        // Each grid is stored in both row orders
+        for (const std::string name : {"grib2_rotated_ll", "grib2_lambert"})
+        {
+          BOOST_TEST_CONTEXT(name)
+          {
+            const Reference ref = readReference(DIR + "/" + name + ".ref");
+
+            GRID::GridFile gf;
+            gf.read(DIR + "/" + name + "_north_to_south.grib");
+            auto *msg = gf.getMessageByIndex(0);
+            BOOST_TEST_REQUIRE(msg != nullptr);
+            BOOST_TEST_REQUIRE(msg->reverseYDirection());
+
+            const uint nx = msg->getGridColumnCount();
+            const uint ny = msg->getGridRowCount();
+            BOOST_TEST_REQUIRE(ref.points.size() == std::size_t(nx) * ny);
+
+            // The stored rows are the rows of the grid stored from south to north in the
+            // reverse order
+
+            std::size_t bad = 0;
+            for (uint j = 0; j < ny; j++)
+              for (uint i = 0; i < nx; i++)
+              {
+                double lat = 0;
+                double lon = 0;
+                BOOST_TEST_REQUIRE(msg->getGridLatLonCoordinatesByGridPoint(i, j, lat, lon));
+                const auto &point = ref.points[std::size_t(ny - 1 - j) * nx + i];
+                if (std::fabs(lat - point.lat) > 1e-5 || lonDiff(lon, point.lon) > 1e-5)
+                  bad++;
+              }
+            BOOST_TEST(bad == 0U, bad << " grid points are not at the coordinates of the grid "
+                                         "stored from south to north");
+
+            T::ParamValue_vec original;
+            msg->getGridOriginalValueVector(original);
+            BOOST_TEST_REQUIRE(original.size() == ref.points.size());
+
+            // The grid is fetched with its own geometry
+
+            msg->setGridGeometryId(4711);
+
+            T::AttributeList attr;
+            attr.setAttribute("grid.crs", "data");
+            attr.setAttribute("grid.geometryId", "4711");
+
+            T::ParamValue_vec values;
+            msg->getGridValueVectorByGeometry(attr, values);
+
+            const char *width = attr.getAttributeValue("grid.width");
+            const char *height = attr.getAttributeValue("grid.height");
+            const char *llbox = attr.getAttributeValue("grid.llbox");
+            BOOST_TEST_REQUIRE(width != nullptr);
+            BOOST_TEST_REQUIRE(height != nullptr);
+            BOOST_TEST_REQUIRE(llbox != nullptr);
+            BOOST_TEST(std::string(width) == std::to_string(nx));
+            BOOST_TEST(std::string(height) == std::to_string(ny));
+            BOOST_TEST_REQUIRE(values.size() == original.size());
+
+            // The rows are returned from south to north
+
+            bad = 0;
+            for (uint j = 0; j < ny; j++)
+              for (uint i = 0; i < nx; i++)
+                if (values[std::size_t(j) * nx + i] != original[std::size_t(ny - 1 - j) * nx + i])
+                  bad++;
+            BOOST_TEST(bad == 0U, bad << " values are not in the rows from south to north");
+
+            // The corners are the bottom left and the top right corner of the grid: the first
+            // and the last point of the grid stored from south to north
+
+            std::vector<std::string> corners;
+            boost::algorithm::split(corners, llbox, boost::algorithm::is_any_of(","));
+            BOOST_TEST_REQUIRE(corners.size() == 4U);
+            BOOST_TEST(lonDiff(std::stod(corners[0]), ref.points.front().lon) < 1e-5, llbox);
+            BOOST_TEST(std::fabs(std::stod(corners[1]) - ref.points.front().lat) < 1e-5, llbox);
+            BOOST_TEST(lonDiff(std::stod(corners[2]), ref.points.back().lon) < 1e-5, llbox);
+            BOOST_TEST(std::fabs(std::stod(corners[3]) - ref.points.back().lat) < 1e-5, llbox);
+          }
+        }
+      });
+}

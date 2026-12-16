@@ -3497,6 +3497,30 @@ void swapBoxLatitudes(T::AttributeList& attributeList)
 
 
 
+/*! \brief Sets the llbox attribute from the first and the last grid point of the rows in the reverse order. */
+
+void setReversedRowsLLBoxAttribute(const Message& message,T::AttributeList& attributeList,uint nx,uint ny)
+{
+  double x1 = 0.0;
+  double y1 = 0.0;
+  double x2 = 0.0;
+  double y2 = 0.0;
+
+  if (message.getGridLatLonCoordinatesByGridPoint(0,ny-1,y1,x1)  &&
+      message.getGridLatLonCoordinatesByGridPoint(nx-1,0,y2,x2))
+  {
+    x1 = getLongitude(x1);
+    x2 = getLongitude(x2);
+
+    std::string tmp = fmt::format("{:.15f},{:.15f},{:.15f},{:.15f}",x1,y1,x2,y2);
+    attributeList.setAttribute("grid.llbox",tmp);
+  }
+}
+
+
+
+
+
 /*! \brief Reverses the row order of the values to increasing-latitude order. */
 
 void flipRowsToNorthward(const Message& message,T::AttributeList& attributeList,T::ParamValue_vec& values,uint nx,uint ny)
@@ -3521,9 +3545,16 @@ void flipRowsToNorthward(const Message& message,T::AttributeList& attributeList,
   // header (jScansPositively=0) over south->north data and the grid comes out
   // vertically flipped. Latitude only: the longitude normalization (storage
   // corners + getLongitude, here and in the block above) is intentionally kept.
+  //
+  // The corners of the other grids do not share their latitudes: the first and
+  // the last point of the reordered rows are the other two corners of the grid.
+  // The grid.bbox of these grids is already in the south->north order
+  // (setDataOriginalBBoxAttribute).
 
   if (message.getGridProjection() == T::GridProjectionValue::LatLon)
     swapBoxLatitudes(attributeList);
+  else
+    setReversedRowsLLBoxAttribute(message,attributeList,nx,ny);
 }
 
 
