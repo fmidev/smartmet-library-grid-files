@@ -2847,6 +2847,15 @@ void createProjectedGrid(T::AttributeList& attributeList,const GridSizeAttribute
 
   bool degrees = (targetIsLatlon  ||  !sr.IsProjected());
 
+  // The longitudes of a latlon grid increase from the first corner to the last one. If the last
+  // longitude is not greater than the first one, the grid crosses the antimeridian (170 ... -170)
+  // or goes around the globe (0 ... -0.1): the corners of the grid are returned with longitudes
+  // in the range -180 ... 180. Otherwise the grid would cover the rest of the globe from east to
+  // west, or have no width at all.
+
+  if (degrees  &&  (cc[2] < cc[0]  ||  (cc[2] == cc[0]  &&  cc[3] != cc[1])))
+    cc[2] += 360;
+
   double dx = 0;
   double dy = 0;
 

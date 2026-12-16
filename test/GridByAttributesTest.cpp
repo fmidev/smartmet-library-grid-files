@@ -230,3 +230,108 @@ BOOST_AUTO_TEST_CASE(rotated_latlon_grid_by_bounding_box)
   BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.width"),0.068,0.1);
   BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.height"),0.068,0.1);
 }
+
+
+// A latlon grid around the globe. The corners of a global grid are given with longitudes in the
+// range -180 ... 180: the last column of a grid starting from the prime meridian with a tenth of
+// a degree between its columns is at -0.1. The rows of the grid are here from north to south.
+
+BOOST_AUTO_TEST_CASE(latlon_grid_around_the_globe)
+{
+  T::AttributeList attributes;
+  attributes.addAttribute("grid.crs","EPSG:4326");
+  attributes.addAttribute("grid.llbox","0,90,-0.1,-90");
+  attributes.addAttribute("grid.bbox","0,90,-0.1,-90");
+  attributes.addAttribute("grid.width","200");
+  attributes.addAttribute("grid.height","91");
+
+  T::Coordinate_svec coordinates;
+  uint width = 0;
+  uint height = 0;
+  Identification::gridDef.getGridLatLonCoordinatesByGeometry(attributes,coordinates,width,height);
+
+  BOOST_CHECK_EQUAL(width,200U);
+  BOOST_CHECK_EQUAL(height,91U);
+  checkCorners(coordinates,0,90,-0.1,-90);
+
+  // 359.9 degrees in 199 steps
+  BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.width"),1.80854,0.001);
+  BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.height"),2.0,0.001);
+
+  // The columns go to the east around the globe
+  BOOST_REQUIRE(coordinates);
+  BOOST_REQUIRE_EQUAL(coordinates->size(),18200U);
+  BOOST_CHECK_CLOSE((*coordinates)[1].x(),1.80854,0.001);
+  BOOST_CHECK_CLOSE((*coordinates)[50].x(),90.4271,0.001);
+  BOOST_CHECK_CLOSE((*coordinates)[150].x(),-88.7186,0.001);
+  BOOST_CHECK_CLOSE((*coordinates)[200].y(),88.0,0.001);
+
+  T::Coordinate_svec again;
+  Identification::gridDef.getGridLatLonCoordinatesByGeometry(attributes,again,width,height);
+  checkCorners(again,0,90,-0.1,-90);
+  BOOST_REQUIRE(again);
+  BOOST_REQUIRE_EQUAL(again->size(),18200U);
+  BOOST_CHECK_CLOSE((*again)[50].x(),90.4271,0.001);
+}
+
+
+// A latlon grid across the antimeridian. The corners of the grid are returned with longitudes in
+// the range -180 ... 180, and they describe the same grid when they are used again.
+
+BOOST_AUTO_TEST_CASE(latlon_grid_across_the_antimeridian)
+{
+  T::AttributeList attributes;
+  attributes.addAttribute("grid.crs","EPSG:4326");
+  attributes.addAttribute("grid.llbox","170,40,190,60");
+  attributes.addAttribute("grid.width","41");
+  attributes.addAttribute("grid.height","21");
+
+  T::Coordinate_svec coordinates;
+  uint width = 0;
+  uint height = 0;
+  Identification::gridDef.getGridLatLonCoordinatesByGeometry(attributes,coordinates,width,height);
+
+  BOOST_CHECK_EQUAL(width,41U);
+  BOOST_CHECK_EQUAL(height,21U);
+  checkCorners(coordinates,170,40,-170,60);
+  BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.width"),0.5,0.001);
+  BOOST_REQUIRE(coordinates);
+  BOOST_REQUIRE_EQUAL(coordinates->size(),861U);
+  BOOST_CHECK_CLOSE((*coordinates)[10].x(),175.0,0.001);
+  BOOST_CHECK_CLOSE((*coordinates)[30].x(),-175.0,0.001);
+
+  T::Coordinate_svec again;
+  Identification::gridDef.getGridLatLonCoordinatesByGeometry(attributes,again,width,height);
+
+  checkCorners(again,170,40,-170,60);
+  BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.width"),0.5,0.001);
+  BOOST_REQUIRE(again);
+  BOOST_REQUIRE_EQUAL(again->size(),861U);
+  BOOST_CHECK_CLOSE((*again)[10].x(),175.0,0.001);
+  BOOST_CHECK_CLOSE((*again)[30].x(),-175.0,0.001);
+}
+
+
+// The corners of a latlon grid across the antimeridian given with longitudes in the range
+// -180 ... 180
+
+BOOST_AUTO_TEST_CASE(latlon_grid_across_the_antimeridian_by_normalized_corners)
+{
+  T::AttributeList attributes;
+  attributes.addAttribute("grid.crs","EPSG:4326");
+  attributes.addAttribute("grid.llbox","170,40,-170,60");
+  attributes.addAttribute("grid.width","41");
+  attributes.addAttribute("grid.height","21");
+
+  T::Coordinate_svec coordinates;
+  uint width = 0;
+  uint height = 0;
+  Identification::gridDef.getGridLatLonCoordinatesByGeometry(attributes,coordinates,width,height);
+
+  checkCorners(coordinates,170,40,-170,60);
+  BOOST_CHECK_CLOSE(attribute(attributes,"grid.cell.width"),0.5,0.001);
+  BOOST_REQUIRE(coordinates);
+  BOOST_REQUIRE_EQUAL(coordinates->size(),861U);
+  BOOST_CHECK_CLOSE((*coordinates)[10].x(),175.0,0.001);
+  BOOST_CHECK_CLOSE((*coordinates)[30].x(),-175.0,0.001);
+}
