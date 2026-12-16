@@ -518,6 +518,9 @@ std::vector<Case> cases()
                  "grid_simple"});
   ret.push_back({"grib1_regular_ll_north_to_south", "regular_ll_sfc_grib1", T2_GRIB1 + llNS,
                  "grid_simple"});
+  // Grid steps of 0.1 degrees: the grid coordinates of the grid points are not exactly integers
+  ret.push_back({"grib1_regular_ll_tenths", "regular_ll_sfc_grib1",
+                 T2_GRIB1 + ll_jpos + latlon(13, 9, 60.0, 0.0, 60.8, 1.2), "grid_simple"});
   ret.push_back({"grib1_regular_ll_east_to_west", "regular_ll_sfc_grib1", T2_GRIB1 + llEW,
                  "grid_simple"});
   ret.push_back({"grib1_regular_ll_bitmap", "regular_ll_sfc_grib1", T2_GRIB1 + ll_jpos + ll,

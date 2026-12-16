@@ -1862,3 +1862,63 @@ BOOST_AUTO_TEST_CASE(grib2_wgs84_earth_flattening)
         BOOST_TEST(wkt.find("6378137,298.257223563") != std::string::npos, wkt);
       });
 }
+
+// A corner of a crop area on a grid point selects the point whatever the rounding errors of the
+// grid coordinates are. The grid step of a GRIB1 grid is calculated from the corners of the grid:
+// on this grid of 0.1 degrees 0.4E is at the grid coordinate 4.000000000000001, and the first
+// column and the first row of the crop area were cropped out.
+
+BOOST_AUTO_TEST_CASE(crop_corners_on_grid_points)
+{
+  requireFixture(CONFIG);
+
+  withFmiErrors(
+      []
+      {
+        const std::string name = "grib1_regular_ll_tenths";
+        const Reference ref = readReference(DIR + "/" + name + ".ref");
+
+        GRID::GridFile gf;
+        gf.read(DIR + "/" + name + ".grib");
+        auto *msg = gf.getMessageByIndex(0);
+        BOOST_TEST_REQUIRE(msg != nullptr);
+
+        // 13 x 9 points from 0E 60N in steps of 0.1 degrees
+        BOOST_TEST_REQUIRE(msg->getGridColumnCount() == 13U);
+        BOOST_TEST_REQUIRE(msg->getGridRowCount() == 9U);
+        BOOST_TEST_REQUIRE(ref.points.size() == 13U * 9U);
+
+        T::AttributeList attr;
+        attr.setAttribute("grid.crs", "crop");
+        attr.setAttribute("grid.llbox", "0.4,60.2,0.9,60.6");
+
+        T::ParamValue_vec values;
+        msg->getGridValueVectorByGeometry(attr, values);
+
+        // Columns 4 ... 9 of the rows 2 ... 6
+        const char *width = attr.getAttributeValue("grid.width");
+        const char *height = attr.getAttributeValue("grid.height");
+        const char *llbox = attr.getAttributeValue("grid.crop.llbox");
+        BOOST_TEST_REQUIRE(width != nullptr);
+        BOOST_TEST_REQUIRE(height != nullptr);
+        BOOST_TEST_REQUIRE(llbox != nullptr);
+        BOOST_TEST(std::string(width) == "6");
+        BOOST_TEST(std::string(height) == "5");
+        BOOST_TEST_REQUIRE(values.size() == 30U);
+
+        std::size_t bad = 0;
+        for (std::size_t row = 0; row < 5; row++)
+          for (std::size_t column = 0; column < 6; column++)
+            if (!sameValue(ref.points[(row + 2) * 13 + column + 4].value, values[row * 6 + column]))
+              bad++;
+        BOOST_TEST(bad == 0U, bad << " values differ");
+
+        std::vector<std::string> corners;
+        boost::algorithm::split(corners, llbox, boost::algorithm::is_any_of(","));
+        BOOST_TEST_REQUIRE(corners.size() == 4U);
+        BOOST_TEST(std::fabs(std::stod(corners[0]) - 0.4) < 1e-9, llbox);
+        BOOST_TEST(std::fabs(std::stod(corners[1]) - 60.2) < 1e-9, llbox);
+        BOOST_TEST(std::fabs(std::stod(corners[2]) - 0.9) < 1e-9, llbox);
+        BOOST_TEST(std::fabs(std::stod(corners[3]) - 60.6) < 1e-9, llbox);
+      });
+}

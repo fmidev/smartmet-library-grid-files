@@ -3714,6 +3714,30 @@ void Message::getGridValueVectorByCrop(T::AttributeList& attributeList,T::ParamV
 
 
 
+namespace
+{
+/*! \brief Returns the grid coordinate of a grid point if the given coordinate is on the point.
+
+    The grid coordinates calculated for a point of the grid are not exactly integers on all
+    grids because of rounding errors: for example 10E is 100.00000000000001 on a global GRIB1
+    grid of 0.1 degrees, which has its grid step calculated from the corners of the grid.
+*/
+
+double gridCoordinateOnPoint(double gridCoordinate)
+{
+  double point = std::round(gridCoordinate);
+
+  if (std::fabs(gridCoordinate - point) < 0.00001)
+    return point;
+
+  return gridCoordinate;
+}
+}  // namespace
+
+
+
+
+
 /*! \brief Returns grid values from a cropped region with value modification. */
 
 void Message::getGridValueVectorByCrop(T::AttributeList& attributeList,uint modificationOperation,double_vec& modificationParameters,T::ParamValue_vec& values) const
@@ -3782,6 +3806,14 @@ void Message::getGridValueVectorByCrop(T::AttributeList& attributeList,uint modi
     else
       return;
 
+    // A corner of the crop area on a grid point selects the point. Otherwise the row or the
+    // column of the corner would be cropped out on some grids and not on the others, depending
+    // on the rounding errors of the grid coordinates.
+
+    x1 = gridCoordinateOnPoint(x1);
+    y1 = gridCoordinateOnPoint(y1);
+    x2 = gridCoordinateOnPoint(x2);
+    y2 = gridCoordinateOnPoint(y2);
 
     if (borderStr != nullptr &&  strcasecmp(borderStr,"outer") == 0)
     {
