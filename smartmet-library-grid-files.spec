@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.12
+Version: 26.12.17
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,13 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Thu Dec 17 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.17-1.fmi
+- A projected or a rotated latlon grid defined by a latlon bounding box and a grid size or a cell size is no longer handled as a latlon grid: its bounding box, coordinates and cell size were wrong
+- A latlon grid created from corners around the globe or across the antimeridian goes eastwards from its first longitude: it had no width or went westwards around the globe
+- A corner of a crop area on a grid point selects the point: the first column or row of the area was dropped on GRIB1 latlon grids
+- The corners (grid.llbox) of a rotated latlon or a projected grid stored from north to south follow the returned rows, as those of a latlon grid do
+- Added getGridLatLonEnvelope() for the area of a grid in longitudes and latitudes: the corners of a projected or a rotated grid do not span it, and a grid may contain a pole or cross the antimeridian
+
 * Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
 - Thread safe lazy initialization of GRIB grid and data representation objects
 - Atomic cache statistics counters, memory map pointer and message cache keys
