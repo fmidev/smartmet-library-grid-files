@@ -479,9 +479,7 @@ bool ValueCache::getValues(uint key,T::ParamValue_vec& values)
     uint sz = entry->mSize;
     T::ParamValue *grid = entry->mGrid;
 
-    values.reserve(sz);
-    for (std::size_t t=0; t<sz; t++)
-      values.emplace_back(grid[t]);
+    values.assign(grid,grid+sz);
 
     entry->mAccessCounter = mAccessCounter++;
     return true;
