@@ -20,6 +20,7 @@
 #include <boost/test/included/unit_test.hpp>
 #include <boost/algorithm/string.hpp>
 #include <filesystem>
+#include <future>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -2016,5 +2017,58 @@ BOOST_AUTO_TEST_CASE(native_grid_stored_from_north_to_south)
             BOOST_TEST(std::fabs(std::stod(corners[3]) - ref.points.back().lat) < 1e-5, llbox);
           }
         }
+      });
+}
+
+// A preload uses the temporary cache wrapper. Geometry queries can reach
+// the same message directly, without holding the wrapper's message lock.
+BOOST_DATA_TEST_CASE(concurrent_jpeg_reads_share_one_cache_insert,
+                     bdata::make({"grib2_regular_ll_jpeg", "grib2_regular_ll_bitmap_jpeg"}),
+                     name)
+{
+  requireFixture(CONFIG);
+  withFmiErrors(
+      [&]
+      {
+        GRID::GridFile file;
+        file.read(DIR + "/" + name + ".grib");
+        auto *message = file.getMessageByIndex(0);
+        BOOST_REQUIRE(message != nullptr);
+        auto inserts = []()
+        {
+          Fmi::Cache::CacheStatistics stats;
+          GRID::valueCache.getCacheStats(stats);
+          return stats.at("Grid-files::gridData_cache").inserts;
+        };
+        const auto before = inserts();
+        constexpr int readers = 12;
+        // Release the waiters before joining them even if a thread fails to launch.
+        std::vector<std::future<T::ParamValue_vec>> jobs;
+        std::promise<void> release;
+        auto start = release.get_future().share();
+        for (int i = 0; i < readers; ++i)
+          jobs.emplace_back(std::async(std::launch::async, [message, start, i]()
+          {
+            T::ParamValue_vec values;
+            start.wait();
+            if (i == 0)
+              message->getGridValueVectorWithCaching(values);
+            else if (i % 2 == 0)
+              message->getGridOriginalValueVector(values);
+            else
+              message->getGridValueVector(values);
+            return values;
+          }));
+
+        release.set_value();
+        const auto expected = jobs.front().get();
+        BOOST_REQUIRE(!expected.empty());
+        for (int i = 1; i < readers; ++i)
+        {
+          const auto got = jobs[i].get();
+          BOOST_REQUIRE_EQUAL(got.size(), expected.size());
+          BOOST_CHECK_EQUAL(std::memcmp(got.data(), expected.data(), got.size() * sizeof(got[0])), 0);
+        }
+        BOOST_CHECK_EQUAL(inserts() - before, 1U);
       });
 }

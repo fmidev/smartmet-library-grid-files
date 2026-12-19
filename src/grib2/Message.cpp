@@ -45,6 +45,8 @@
 #include "../identification/Grib2ParameterDef.h"
 #include "../identification/GribParameterDef.h"
 #include <fmt/format.h>
+#include <array>
+#include <mutex>
 #include <string>
 
 
@@ -53,6 +55,15 @@
 
 namespace
 {
+// The temporary vector cache already holds mThreadLock on one entry path.
+// Use a separate, bounded set of locks for cold JPEG2000 reads. A prime
+// stripe count avoids clustering aligned message addresses on a few locks.
+std::mutex& jpegDecodeMutex(const void* message)
+{
+  static std::array<std::mutex,1021> locks;
+  return locks[reinterpret_cast<std::uintptr_t>(message) % locks.size()];
+}
+
 // Decoding is not retried for this many seconds after it has failed. The
 // failure may be transient, for example if the file was still being written,
 // so the message must not stay empty for the rest of its lifetime.
@@ -209,7 +220,7 @@ Message::Message(const Message& other)
     mCacheKey = 0;
     mOrigCacheKey = 0;
     mOriginalFilePosition = other.mOriginalFilePosition;
-    mValueDecodingFailedTime = other.mValueDecodingFailedTime;
+    mValueDecodingFailedTime = other.mValueDecodingFailedTime.load();
     mDataLocked = false;
   }
   catch (...)
@@ -3451,6 +3462,19 @@ void Message::getGridValueVector(T::ParamValue_vec& values) const
         return;
     }
 
+    std::unique_lock<std::mutex> guard;
+    if (mRepresentationSection->getDataRepresentationTemplateNumber() ==
+        RepresentationSection::Template::JpegGridDataRepresentation)
+    {
+      guard = std::unique_lock<std::mutex>(jpegDecodeMutex(this));
+      // The previous decoder may have published values or recorded a failure.
+      if (decodingFailedRecently(mValueDecodingFailedTime))
+        return;
+      const auto key = mCacheKey.load();
+      if (key != 0 && GRID::valueCache.getValues(key,values))
+        return;
+    }
+
     try
     {
       premap();
@@ -3513,6 +3537,12 @@ void Message::getGridOriginalValueVector(T::ParamValue_vec& values) const
   {
     if (mRepresentationSection == nullptr)
       throw Fmi::Exception(BCP,"The 'mRepresentationSection' attribute points to nullptr!");
+
+    // Both paths decode the same JPEG2000 vector with decodeValues().
+    // Use one cache key and one in-flight decode for original and native reads.
+    if (mRepresentationSection->getDataRepresentationTemplateNumber() ==
+        RepresentationSection::Template::JpegGridDataRepresentation)
+      return getGridValueVector(values);
 
     values.clear();
 

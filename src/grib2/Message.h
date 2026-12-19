@@ -262,7 +262,7 @@ class Message : public GRID::Message
 
     /*! \brief  The time of the latest failed value decoding (0 = none). Decoding
                 is not retried for a while after a failure. */
-    mutable time_t      mValueDecodingFailedTime;
+    mutable std::atomic<time_t> mValueDecodingFailedTime;
 
     mutable bool        mDataLocked;        //!< True while a concurrent thread holds the data for read.
 
