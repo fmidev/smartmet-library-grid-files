@@ -199,6 +199,14 @@ class ValueCache
      *  \return True if the entry is still in the cache; false if it was evicted. */
     bool        getValues(uint key,T::ParamValue_vec& values);
 
+    /*! \brief Get the insert stamp of the values of the key if they are still in the cache.
+     *  Keys can be reused after many inserts, but each insert gets a new stamp which is
+     *  never reused, so the same key and stamp always mean the same values.
+     *  \param[in]  key    Key returned by addValues().
+     *  \param[out] stamp  The insert stamp of the values.
+     *  \return True if getValues() would return the values of the key. */
+    bool        getValuesStamp(uint key,UInt64& stamp);
+
     bool        getValuesByIndexList(uint key,std::vector<uint>& indexList,T::ParamValue_vec& values);
 
     /*! \brief Remove the entry with the given key from the cache.

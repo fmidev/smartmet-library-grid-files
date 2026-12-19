@@ -185,6 +185,11 @@ class Message : public GRID::Message
     void                print(std::ostream& stream,uint level,uint optionFlags) const override;
     void                premap() const override;
 
+    /*! \brief The key of the cached values that getGridValueVector() returns, or 0 if they
+     *  have not been cached. Use ValueCache::getValuesStamp() to check that the values are
+     *  still cached and to identify them. */
+    uint                getValueCacheKey() const { return mCacheKey.load(); }
+
 
   private:
 

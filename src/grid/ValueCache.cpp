@@ -4,6 +4,10 @@
 #include <dirent.h>
 #include <macgyver/DateTime.h>
 #include <algorithm>
+#include <atomic>
+#include <mutex>
+#include <unordered_map>
+#include <vector>
 #include <utility>
 #include "../common/AttributeNode.h"
 #include "../common/AutoReadLock.h"
@@ -20,6 +24,56 @@ namespace GRID
 
 /*! \brief This is a global cache object. */
 ValueCache valueCache;
+
+
+
+namespace
+{
+// The insert stamps of the cache slots, kept outside the class to keep its layout unchanged.
+// A slot's stamp is set under the cache's write lock when values are inserted into it and
+// read under its read lock. The counter is never reset, so a stamp is never reused.
+
+//
+// The state is allocated on first use and never destroyed, since the global valueCache
+// above is destroyed after any static objects defined below it.
+
+struct InsertStampState
+{
+  std::mutex mutex;
+  std::unordered_map<const ValueCache*,std::vector<UInt64>> table;
+  std::atomic<UInt64> counter{0};
+};
+
+InsertStampState& insertStampState()
+{
+  static auto* state = new InsertStampState;
+  return *state;
+}
+
+std::vector<UInt64>* insertStamps(const ValueCache* cache,bool create = false)
+{
+  auto& state = insertStampState();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  if (create)
+    return &state.table[cache];
+  auto it = state.table.find(cache);
+  if (it == state.table.end())
+    return nullptr;
+  return &it->second;
+}
+
+UInt64 nextInsertStamp()
+{
+  return ++insertStampState().counter;
+}
+
+void eraseInsertStamps(const ValueCache* cache)
+{
+  auto& state = insertStampState();
+  std::lock_guard<std::mutex> lock(state.mutex);
+  state.table.erase(cache);
+}
+}  // namespace
 
 
 
@@ -63,6 +117,7 @@ ValueCache::~ValueCache()
   try
   {
     clear();
+    eraseInsertStamps(this);
   }
   catch (...)
   {
@@ -438,6 +493,11 @@ uint ValueCache::addValues(T::ParamValue_vec& values)
     mCacheStats.size += mEntryList[idx]->mSize * sizeof(T::ParamValue);
     mEntryList[idx]->mAccessCounter = mAccessCounter++;
 
+    std::vector<UInt64>* stamps = insertStamps(this,true);
+    if (stamps->size() != mMaxLength)
+      stamps->assign(mMaxLength,0);
+    (*stamps)[idx] = nextInsertStamp();
+
     return mKeyCounter;
   }
   catch (...)
@@ -489,6 +549,44 @@ bool ValueCache::getValues(uint key,T::ParamValue_vec& values)
     throw Fmi::Exception(BCP,"Operation failed!",nullptr);
   }
 }
+
+
+
+bool ValueCache::getValuesStamp(uint key,UInt64& stamp)
+{
+  try
+  {
+    stamp = 0;
+    if (key == 0)
+      return false;
+
+    AutoReadLock lock(&mModificationLock);
+
+    if (mEntryList == nullptr || mMaxLength == 0)
+      return false;
+
+    uint idx = key % mMaxLength;
+    ValueCacheEntry_ptr entry = mEntryList[idx];
+    if (!entry || entry->mKey != key || !entry->mGrid)
+      return false;
+
+    const std::vector<UInt64>* stamps = insertStamps(this);
+    if (stamps == nullptr || idx >= stamps->size() || (*stamps)[idx] == 0)
+      return false;
+
+    stamp = (*stamps)[idx];
+
+    // Identifying the values counts as using them, as in getValues()
+    entry->mAccessCounter.store(mAccessCounter.fetch_add(1,std::memory_order_relaxed),std::memory_order_relaxed);
+    return true;
+  }
+  catch (...)
+  {
+    throw Fmi::Exception(BCP,"Operation failed!",nullptr);
+  }
+}
+
+
 
 
 
