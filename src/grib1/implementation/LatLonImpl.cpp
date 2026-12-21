@@ -215,6 +215,28 @@ void LatLonImpl::init() const
 
 
 
+// Match the repeated additions of getGridOriginalCoordinatesNoCache exactly.
+bool LatLonImpl::getLatLonAxes(std::vector<double>& lon, std::vector<double>& lat) const
+{
+  if (!mNi || !mNj)
+    return false;
+  lon.resize(mNi);
+  lat.resize(mNj);
+  double x = mStartX;
+  for (auto& value : lon)
+  {
+    value = getLongitude(x);
+    x += mDx;
+  }
+  double y = mStartY;
+  for (auto& value : lat)
+  {
+    value = y;
+    y += mDy;
+  }
+  return true;
+}
+
 /*! \brief The method returns all grid coordinates as a coordinate vector.
     Notice that if the grid layout is "irregular" (i.e. its row lengths vary) then
     grid width is the same as the length of the longest grid row. I.e. the coordinates

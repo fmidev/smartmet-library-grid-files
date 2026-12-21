@@ -2338,6 +2338,26 @@ T::Coordinate_svec GridDef::getGridOriginalCoordinatesByGeometryId(T::GeometryId
 
 
 
+// Use the same definition priority as getGridLatLonCoordinatesByGeometryId.
+// Only regular, unrotated grids have independent longitude and latitude axes.
+bool GridDef::getRegularLatLonAxes(T::GeometryId id, std::vector<double>& lon, std::vector<double>& lat)
+{
+  AutoReadLock lock(&mModificationLock);
+  if (auto g = getGrib2DefinitionByGeometryId(id))
+  {
+    const auto* regular = dynamic_cast<const GRIB2::LatLonImpl*>(g.get());
+    return regular && typeid(*regular) == typeid(GRIB2::LatLonImpl) &&
+           regular->getLatLonAxes(lon, lat);
+  }
+  if (auto g = getGrib1DefinitionByGeometryId(id))
+  {
+    const auto* regular = dynamic_cast<const GRIB1::LatLonImpl*>(g.get());
+    return regular && typeid(*regular) == typeid(GRIB1::LatLonImpl) &&
+           regular->getLatLonAxes(lon, lat);
+  }
+  return false;
+}
+
 /*! \brief Returns the latlon coordinates of all grid points for the given geometry. */
 
 T::Coordinate_svec GridDef::getGridLatLonCoordinatesByGeometryId(T::GeometryId  geometryId)

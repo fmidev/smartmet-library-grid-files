@@ -26,6 +26,7 @@ class LatLonImpl : public LatLon
     GridDefinition*     createGridDefinition() const override;
 
     bool                getGridMetricCellSize(double& width,double& height) const override;
+    bool                getLatLonAxes(std::vector<double>& lon, std::vector<double>& lat) const;
     T::Coordinate_svec  getGridOriginalCoordinatesNoCache() const override;
     T::Dimensions       getGridDimensions() const override;
     std::size_t         getGridColumnCount() const override;

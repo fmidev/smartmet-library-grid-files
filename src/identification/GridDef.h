@@ -305,6 +305,7 @@ class GridDef
      *  \return true on success; false if the geometry is unknown. */
     bool                getGridLatLonCoordinatesByGeometryId(T::GeometryId  geometryId,T::Coordinate_svec& coordinates);
     //! \overload (returns a shared vector; empty on failure)
+    bool                getRegularLatLonAxes(T::GeometryId geometryId, std::vector<double>& lon, std::vector<double>& lat);
     T::Coordinate_svec  getGridLatLonCoordinatesByGeometryId(T::GeometryId  geometryId);
     /*! \brief Return lat/lon coordinates and grid dimensions for a geometry described by \p attributeList. */
     void                getGridLatLonCoordinatesByGeometry(T::AttributeList& attributeList,T::Coordinate_svec& latLonCoordinates,uint& width,uint& height);
