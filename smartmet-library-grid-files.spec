@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.17
+Version: 26.12.21
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,10 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-1.fmi
+- Identify cached grid values by their cache key and insert stamp
+- Copy cached grid values with one assignment
+
 * Thu Dec 17 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.17-1.fmi
 - A projected or a rotated latlon grid defined by a latlon bounding box and a grid size or a cell size is no longer handled as a latlon grid: its bounding box, coordinates and cell size were wrong
 - A latlon grid created from corners around the globe or across the antimeridian goes eastwards from its first longitude: it had no width or went westwards around the globe
