@@ -152,6 +152,27 @@ BOOST_AUTO_TEST_CASE(replace_all_when_the_new_text_contains_the_old_one)
   BOOST_CHECK_EQUAL(stringReplaceAll("abc", "", "Y"), "abc");
 }
 
+// Variables are replaced once: the values inserted are not searched for further variables
+
+BOOST_AUTO_TEST_CASE(replace_variables_leaves_the_inserted_values_as_they_are)
+{
+  std::map<std::string,std::string> variables = {{"a", "$(b)"}, {"b", "x"}, {"c", "$(d"}};
+  BOOST_CHECK_EQUAL(replaceVariables("<$(a)> $(b)", variables), "<$(b)> x");
+  BOOST_CHECK_EQUAL(replaceVariables("$(c) $(b)", variables), "$(d x");
+  BOOST_CHECK_EQUAL(replaceVariables("$(e=1)$(b=2)$(f)!", variables), "1x!");
+  BOOST_CHECK_EQUAL(replaceVariables("no variables", variables), "no variables");
+  BOOST_CHECK_THROW(replaceVariables("$(b", variables), Fmi::Exception);
+}
+
+// A value may name its own variable
+
+BOOST_AUTO_TEST_CASE(replace_variables_with_a_value_naming_its_own_variable)
+{
+  std::map<std::string,std::string> variables = {{"radius", "$(radius)"}, {"w", "$(w)$(w)"}};
+  BOOST_CHECK_EQUAL(replaceVariables("r=\"$(radius=3)\"", variables), "r=\"$(radius)\"");
+  BOOST_CHECK_EQUAL(replaceVariables("$(w)", variables), "$(w)$(w)");
+}
+
 // The closest index is searched from vectors in ascending and in descending order
 
 BOOST_AUTO_TEST_CASE(closest_index_in_ascending_and_descending_vectors)

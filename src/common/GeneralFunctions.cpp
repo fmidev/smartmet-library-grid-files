@@ -4391,58 +4391,57 @@ void hash_sha256(uchar *input,int inputLen,std::string& hexHash)
 
 
 
-/*! \brief Substitutes $(name) tokens in a string with values from the variable map. */
+/*! \brief Substitutes $(name) tokens in a string with values from the variable map.
+
+    Each token of the string is replaced once. The values inserted are not searched
+    for further tokens.
+*/
 
 std::string replaceVariables(const std::string& str,std::map<std::string,std::string>& variables)
 {
   try
   {
-    std::string val = str;
+    std::string val;
+    val.reserve(str.size());
 
-    std::size_t p1 = 0;
+    std::size_t pos = 0;
+    std::size_t p1 = str.find("$(");
     while (p1 != std::string::npos)
     {
-      p1 = val.find("$(");
-      if (p1 != std::string::npos)
+      std::size_t p2 = str.find(')',p1+1);
+      if (p2 == std::string::npos)
       {
-        std::size_t p2 = val.find(')',p1+1);
-        if (p2 != std::string::npos)
-        {
-          std::string var = val.substr(p1+2,p2-p1-2);
-          std::string varValue;
-
-          // Variable can contain a default value $(variableName=defaultValue)
-
-          std::vector<std::string> partList;
-          splitString(var,'=',partList);
-          if (partList.size() == 2)
-          {
-            var = partList[0];
-            varValue = partList[1];
-          }
-
-          // Searching a value for the variable
-          auto varRec = variables.find(var);
-          if (varRec != variables.end())
-          {
-            std::string newVal = val.substr(0,p1) + varRec->second + val.substr(p2+1);
-            val = newVal;
-          }
-          else
-          {
-            std::string newVal = val.substr(0,p1) + varValue + val.substr(p2+1);
-            val = newVal;
-          }
-        }
-        else
-        {
-          Fmi::Exception exception(BCP,"Expecting the character ')' at the end of the variable name!");
-          exception.addParameter("Value",str);
-          throw exception;
-        }
+        Fmi::Exception exception(BCP,"Expecting the character ')' at the end of the variable name!");
+        exception.addParameter("Value",str);
+        throw exception;
       }
+
+      std::string var = str.substr(p1+2,p2-p1-2);
+      std::string varValue;
+
+      // Variable can contain a default value $(variableName=defaultValue)
+
+      std::vector<std::string> partList;
+      splitString(var,'=',partList);
+      if (partList.size() == 2)
+      {
+        var = partList[0];
+        varValue = partList[1];
+      }
+
+      // Searching a value for the variable
+      auto varRec = variables.find(var);
+      if (varRec != variables.end())
+        varValue = varRec->second;
+
+      val.append(str,pos,p1-pos);
+      val.append(varValue);
+
+      pos = p2+1;
+      p1 = str.find("$(",pos);
     }
 
+    val.append(str,pos,std::string::npos);
     return val;
   }
   catch (...)
