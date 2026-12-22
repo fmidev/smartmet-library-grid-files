@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.21
+Version: 26.12.22
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,9 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Tue Dec 22 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.22-1.fmi
+- replaceVariables replaces each $(name) of the string once and does not search the inserted values for further variables
+
 * Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-1.fmi
 - Identify cached grid values by their cache key and insert stamp
 - Copy cached grid values with one assignment
