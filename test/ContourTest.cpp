@@ -233,18 +233,20 @@ BOOST_AUTO_TEST_CASE(isobands_validate_strict)
   BOOST_CHECK_THROW(bands(true, true), std::exception);
 }
 
-// On a folded grid an isoline cannot be finished: contour.strict turns that into an error
+// On a folded grid two isolines pass through the same points twice, and the rings Trax builds
+// of several open isolines cannot be finished: contour.strict turns that into an error. One
+// isoline alone is traced without the rings and succeeds also in the strict mode.
 BOOST_AUTO_TEST_CASE(isolines_strict)
 {
-  auto coords = coordinates({0, 1, 0, -1}, 2);
+  auto coords = coordinates({0, 1, 0, -1}, 3);
   std::vector<float> isovalues{0.5};
   auto lines = [&](bool strict)
   {
-    std::vector<float> values{0, 0, 0, 0, 1, 1, 1, 1};
+    std::vector<float> values{0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0};
     ContourOptions options;
     options.strict = strict;
     T::ByteData_vec contours;
-    getIsolines(values, &coords, 4, 2, isovalues, 0, contours, options);
+    getIsolines(values, &coords, 4, 3, isovalues, 0, contours, options);
   };
   BOOST_CHECK_NO_THROW(lines(false));
   BOOST_CHECK_THROW(lines(true), std::exception);
