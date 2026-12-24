@@ -305,8 +305,10 @@ class GridDef
      *  \return true on success; false if the geometry is unknown. */
     bool                getGridLatLonCoordinatesByGeometryId(T::GeometryId  geometryId,T::Coordinate_svec& coordinates);
     //! \overload (returns a shared vector; empty on failure)
-    bool                getRegularLatLonAxes(T::GeometryId geometryId, std::vector<double>& lon, std::vector<double>& lat);
     T::Coordinate_svec  getGridLatLonCoordinatesByGeometryId(T::GeometryId  geometryId);
+    /*! \brief Return the longitude and latitude axes of an unrotated regular GRIB lat/lon geometry.
+     *  \return true on success; false if the geometry is unknown or not a regular lat/lon grid. */
+    bool                getRegularLatLonAxes(T::GeometryId geometryId, std::vector<double>& lon, std::vector<double>& lat);
     /*! \brief Return lat/lon coordinates and grid dimensions for a geometry described by \p attributeList. */
     void                getGridLatLonCoordinatesByGeometry(T::AttributeList& attributeList,T::Coordinate_svec& latLonCoordinates,uint& width,uint& height);
     /*! \brief Return the boundary polyline (lat/lon) of a geometry, or empty on failure. */
