@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.22
+Version: 26.12.24
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,10 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Thu Dec 24 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.24-1.fmi
+- Added GridDef::getRegularLatLonAxes() for the exact longitude and latitude axes of regular GRIB grids without a full coordinate array
+- Concurrent cold JPEG2000 decodes of the same GRIB2 message are shared instead of being repeated
+
 * Tue Dec 22 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.22-1.fmi
 - replaceVariables replaces each $(name) of the string once and does not search the inserted values for further variables
 
