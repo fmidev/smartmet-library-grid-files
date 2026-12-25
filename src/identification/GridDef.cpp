@@ -2574,13 +2574,13 @@ void setSpatialReference(OGRSpatialReference& sr,const char *urnStr,const char *
   }
   else if (proj4Str && (proj4BeforeCrs || !crsStr))
   {
-    OGRErr err = sr.SetFromUserInput(proj4Str);
+    OGRErr err = sr.SetFromUserInput(proj4Str,OGRSpatialReference::SET_FROM_USER_INPUT_LIMITATIONS_get());
     if (err != OGRERR_NONE)
       throw Fmi::Exception(BCP, "Invalid proj4 '" + std::string(proj4Str) + "'!").addParameter("GDAL error",CPLGetLastErrorMsg());
   }
   else if (crsStr)
   {
-    OGRErr err = sr.SetFromUserInput(crsStr);
+    OGRErr err = sr.SetFromUserInput(crsStr,OGRSpatialReference::SET_FROM_USER_INPUT_LIMITATIONS_get());
     if (err != OGRERR_NONE)
       throw Fmi::Exception(BCP, "Invalid crs '" + std::string(crsStr) + "'!").addParameter("GDAL error",CPLGetLastErrorMsg());
   }

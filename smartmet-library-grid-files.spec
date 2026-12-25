@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.24
+Version: 26.12.25
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,9 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Fri Dec 25 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.25-1.fmi
+- The grid.crs and grid.proj4 attributes accept definitions only, not files or URLs
+
 * Thu Dec 24 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.24-1.fmi
 - Added GridDef::getRegularLatLonAxes() for the exact longitude and latitude axes of regular GRIB grids without a full coordinate array
 - Concurrent cold JPEG2000 decodes of the same GRIB2 message are shared instead of being repeated

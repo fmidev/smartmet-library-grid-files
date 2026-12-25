@@ -9,8 +9,12 @@
 #define BOOST_TEST_MODULE GridByAttributesTest
 #include <boost/test/included/unit_test.hpp>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <string>
+#include <unistd.h>
+#include <macgyver/Exception.h>
 #include "TestCommon.h"
 #include "../src/common/AttributeList.h"
 #include "../src/common/Coordinate.h"
@@ -334,4 +338,36 @@ BOOST_AUTO_TEST_CASE(latlon_grid_across_the_antimeridian_by_normalized_corners)
   BOOST_REQUIRE_EQUAL(coordinates->size(),861U);
   BOOST_CHECK_CLOSE((*coordinates)[10].x(),175.0,0.001);
   BOOST_CHECK_CLOSE((*coordinates)[30].x(),-175.0,0.001);
+}
+
+
+// The coordinate reference system is a definition, not the name of a file or a URL to read it from
+
+BOOST_AUTO_TEST_CASE(crs_is_a_definition)
+{
+  const std::string definition = "+proj=utm +zone=35 +ellps=GRS80 +units=m +no_defs";
+  const std::string filename = "/tmp/smartmet-grid-files-test-" + std::to_string(getpid()) + ".prj";
+  {
+    std::ofstream out(filename);
+    out << definition << "\n";
+  }
+
+  auto grid = [](const std::string& crs)
+  {
+    T::AttributeList attributes;
+    attributes.addAttribute("grid.crs",crs);
+    attributes.addAttribute("grid.llbox","20,60,30,65");
+    attributes.addAttribute("grid.width","11");
+    attributes.addAttribute("grid.height","6");
+    T::Coordinate_svec coordinates;
+    uint width = 0;
+    uint height = 0;
+    Identification::gridDef.getGridLatLonCoordinatesByGeometry(attributes,coordinates,width,height);
+    return coordinates ? coordinates->size() : 0;
+  };
+
+  BOOST_CHECK_EQUAL(grid(definition),66U);
+  BOOST_CHECK_THROW(grid(filename),Fmi::Exception);
+  BOOST_CHECK_THROW(grid("http://127.0.0.1:1/crs"),Fmi::Exception);
+  std::remove(filename.c_str());
 }
