@@ -815,7 +815,7 @@ void timeInterpolation(T::ParamValue_vec& values1,T::ParamValue_vec& values2,int
         if (width <= 0 || height <= 0 || C_UINT64(width) * C_UINT64(height) != C_UINT64(sz))
           throw Fmi::Exception(BCP,"The grid dimensions do not match the number of values!");
 
-        newValues = transferInterpolation(values1,values2,width,height,tp);
+        newValues = transferInterpolation(values1,values2,width,height,tp,ParamValueMissing);
         break;
 
       default:
