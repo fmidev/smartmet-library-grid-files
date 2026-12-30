@@ -8,7 +8,7 @@
 
 Summary: grid file handling library
 Name: %{SPECNAME}
-Version: 26.12.26
+Version: 26.12.30
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -140,6 +140,11 @@ libraries, the grid engine and the plugins using it
 %attr(0755,root,root) %{_bindir}/smartmet-grid-test-redis
 
 %changelog
+* Wed Dec 30 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.30-1.fmi
+- Fixed the transfer time interpolation: the optical flow was warped in the wrong direction and was worse than a linear blend
+- Replaced the transfer time interpolation algorithm with a motion kernel which does not depend on the units of the data, handles missing values and separates motion from other change (common/OpticalFlow.h)
+- transferInterpolation() takes the missing value as an argument; the helper functions of the old header are no longer exported
+
 * Sat Dec 26 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.26-1.fmi
 - The grid.crs and grid.proj4 attributes accept definitions only, not files or URLs
 
