@@ -1,7 +1,9 @@
 /*! \file TransferInterpolation.h
  *  \brief Optical-flow-based transfer interpolation algorithms (bilinear sampling,
- *  Gaussian blur, and forward/backward flow warping). Currently disabled — all code
- *  is conditionally excluded from compilation. */
+ *  pyramid Horn–Schunck flow, and forward/backward flow warping). Used by
+ *  T::TimeInterpolationMethod::Transfer.
+ *
+ *  A flow (u,v) from frame A to frame B means A(x,y) ~ B(x+u,y+v), in grid cells. */
 
 #include <vector>
 #include <algorithm>
@@ -210,8 +212,16 @@ FlowField pyramid_optical_flow(const std::vector<float> &A, const std::vector<fl
   for (int lvl = L; lvl >= 0; lvl--) {
     if (lvl != L)
       upscale_flow(flow, PA.W[lvl], PA.H[lvl]);
-    auto Awarp = warp_with_flow(PA.levels[lvl], flow, 1.F, PA.W[lvl], PA.H[lvl]);
-    horn_schunck_level(Awarp, PB.levels[lvl], PA.W[lvl], PA.H[lvl], flow.u, flow.v);
+    // Bring B back towards A with the flow found so far, and solve for the remaining
+    // motion only. Warping A by +flow would move it further away from B instead.
+    auto Bwarp = warp_with_flow(PB.levels[lvl], flow, 1.F, PA.W[lvl], PA.H[lvl]);
+    std::vector<float> du(flow.u.size(), 0.F);
+    std::vector<float> dv(flow.v.size(), 0.F);
+    horn_schunck_level(PA.levels[lvl], Bwarp, PA.W[lvl], PA.H[lvl], du, dv);
+    for (std::size_t i = 0; i < du.size(); i++) {
+      flow.u[i] += du[i];
+      flow.v[i] += dv[i];
+    }
   }
   return flow;
 }
@@ -226,8 +236,9 @@ std::vector<float> transferInterpolation(const std::vector<float> &A, const std:
   for (int i = 0; i < w * h; i++) {
     int x = i % w;
     int y = i / w;
-    float nx_f = x + flow_f.u[i] * t;
-    float ny_f = y + flow_f.v[i] * t;
+    // The point that is at (x,y) at time t came from (x,y) - t * flow in A
+    float nx_f = x - flow_f.u[i] * t;
+    float ny_f = y - flow_f.v[i] * t;
     float val_f = bilinear(A, w, h, nx_f, ny_f);
 
     float nx_b = x - flow_b.u[i] * (1 - t);
